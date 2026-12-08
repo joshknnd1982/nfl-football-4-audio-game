@@ -21,7 +21,7 @@ PREVIOUS SESSIONS: 2026-12-08: S-D for issues 20, 21 and 22 (D-249, D-250; three
 CHECKS of this session (the version bumped to 1.0.9 before the suites, B-T155): 64-bit full 7,203 passed, 11 skipped, 2 failed in the suite (tests\test_real_engines.py's two timing tests, which pass alone: 12 passed; as known); 32-bit full 7,205 passed, 11 skipped, 0 failed; audio 27, random-bytes 3 passed; release_notes.py --check 1.0.9 PASS. Build: both bits, Control Flow Guard cleared; exe_smoke sapi and jaws on 64 and 32 bit ALL PASS; bundled_dll_check both bits; verify_installer 32 checks ALL PASS, the player folder restored identical. Not run: the draw fingerprint (D-251 changes only what a T pressed during a play does; D-252's mend draws only for a group nobody can play, and a test requires no draw and no save for a whole league); nobody has heard 1.0.9.
 
 Decisions made automatically:
-  - D-251: a T pressed during a live play is kept again, everywhere, and called when the play ends (D-233, D-242, D-243 withdrawn); rule 0.42 amended for every football game. Say so if you want the rule kept as it was for other games.
+  - D-251: a T pressed during a live play is kept again, everywhere, and called when the play ends (D-233, D-242, D-243 withdrawn); rule 0.42 amended for every football game; the owner confirmed it the same day ("Yes, keep it").
   - D-252: a lineup never stops the program (a placeholder and a warning), and the franchise makes the missing stand-in at every menu item, the week's menu, the deadline and the kick-off.
   - Not built, asked instead (Q-104): a kept T on a play that stops the clock by itself (a score, an incomplete pass) still uses a time out, as before 1.0.3.
 Owner-needed (one at a time; the recommended answer first):
