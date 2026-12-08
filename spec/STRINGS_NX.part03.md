@@ -1,3 +1,4 @@
+- NXZ-R32 (help, say5): " Five linemen and three linebackers fill the line. Strong against runs near the goal line; weak against passes. ". description of D032 Goal Line Five Three (NX-P8; heard with D)
 - NXZ-R33 (help, say5): " Four linemen and four linebackers crowd the line. Strong against runs for a yard or two; weak against passes. ". description of D033 Short Yardage Four Four (NX-P8; heard with D)
 - NXZ-R34 (help, say5): " Defenders cover each receiver man for man while others rush. Strong against passes near the goal line; weak against runs. ". description of D034 Goal Line Man (NX-P8; heard with D)
 - NXZ-R04 (help, say5): " The normal defense with four linemen, three linebackers and four defensive backs, each stopping part of the line. Strong against runs; weak against play action passes. ". description of D004 Base Run Fit (NX-P8; heard with D)

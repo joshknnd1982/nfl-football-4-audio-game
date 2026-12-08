@@ -74,12 +74,16 @@ def league(monkeypatch):
 
 
 def test_his_kickoff_stopped_the_game_before_the_mend(league):
-    with pytest.raises(LeagueError, match="team 10 has nobody to play QB"):
-        staff.fitted_styles(league, WEEK)                        # the call of his traceback
+    """1.0.7 stopped at staff.fitted_styles with "team 10 has nobody to play QB and no stand-in". Since D-252 no lineup stops the program: the
+    place is played by a placeholder called "a stand-in" and a warning is logged, until the mend makes the week's stand-in."""
+    del I.PLACEHOLDERS[:]
+    staff.fitted_styles(league, WEEK)                            # the call of his traceback
+    assert {(QB_TEAM, "QB"), (RB_TEAM, "RB")} <= {(team, position) for team, position, _week, _why in I.PLACEHOLDERS}
     for team, position in ((QB_TEAM, "QB"), (RB_TEAM, "RB")):
         for staff_rule in (True, False):
-            with pytest.raises(LeagueError, match="team %d has nobody to play %s" % (team, position)):
-                I.lineup(league, team, WEEK, staff_rule)
+            table = I.lineup(league, team, WEEK, staff_rule)
+            assert ((I.STAND_IN, position), "a stand-in", I.stand_in_rating(position)) in table
+    del I.PLACEHOLDERS[:]
 
 
 def test_the_mend_covers_both_teams_and_the_kickoff_runs(league):

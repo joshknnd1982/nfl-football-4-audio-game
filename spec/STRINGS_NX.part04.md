@@ -487,3 +487,4 @@
 - NXA-03 (sentence, say5): " <k>. the <team>, <space>. ". F9 salary cap, a team by cap space
 - NXA-10 (piece, piece): "<salary> for <y> years". a contract
 - NXA-11 (piece, piece): "<salary> for one year". a contract with one year left
+- NXA-12 (sentence, say2): " <player>, <position>, age <a>, rating <r>, <contract>. ". stage 5, a player released for the cap

@@ -7,7 +7,8 @@ Asked on 2026-11-15 and answered by Dennisl123 the same day:
 * issue 14, question 2 "B" (the same comment, Q-097, D-241): packages for the kicks: the kick-off team, the kick return team, the punt team, the
   punt return team and the field goal team (which kicks the try and a fair catch kick too). They come in at the kick and leave after the play.
 * issue 11 "B" (comment 6902689060, Q-095, D-242): in the last two minutes of the second and the fourth quarter a T pressed during a play is kept
-  and the time out is called as soon as the play ends (D-233 elsewhere: not kept). The run-out question says so (NXT-18).
+  and the time out is called as soon as the play ends. Since GitHub issue 23 (D-251) that holds everywhere, and its tests are in
+  test_issue23_t_kept.py.
 None of it draws: a game where the player sets nothing is the very same game.
 """
 from pathlib import Path
@@ -15,19 +16,15 @@ from pathlib import Path
 import pytest
 from nflrig import nfl_engine_rig
 from pagrig import Draws, run_steps
-from randsources import ScriptedRandom
 
 from nfl4.data import debuglog
 from nfl4.extras import nx_texts as X
 from nfl4.extras import subs as S
 from nfl4.extras.nfl_rules import NflRules
-from nfl4.game.rules import TIMEOUT_GRANTED, TIMEOUT_KEPT
 
-ENTER, ESCAPE, END, T_KEY = 13, 27, 35, 84
+ENTER, ESCAPE, END = 13, 27, 35
 MENU_UNTIL = ("offense_chosen", "defense_chosen", "concede", "save_game")
 START = dict(wisoff=1, defense=2, half=2, yard_line=30, down=1, to_go=10, quarter=1)
-OUT = " time out called by the Bengals. "
-LATE = X.text("NXT-17")
 
 
 def rig_for(tmp_path, answers=(), **state):
@@ -180,67 +177,3 @@ def test_the_kick_package_log_line(tmp_path):
     debuglog.flush(30)
     lines = [line for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines() if " package " in line]
     assert any("K:field_goal" in line for line in lines), lines
-
-
-# ----- Q-095 (D-242): a T during a play late in a half is kept -----
-
-def scene(tmp_path, answers=(), extras=None, **state):
-    fields = dict(START)
-    fields.update(state)
-    base = dict(left=500, pending=0, running=False)
-    base.update(extras or {})
-    return nfl_engine_rig(tmp_path, answers=answers, extras=base, **fields)
-
-
-def end_of_play(tmp_path, quarter, left, seed=7):
-    """A running play of the player's offense ends (H10, between_plays) after a T pressed while it was live."""
-    rig = scene(tmp_path, quarter=quarter, extras=dict(plays=1, handled=0, last_offense=1, last_kind="run", running=True, pending=0, left=left))
-    rig.rnd.source = ScriptedRandom([], seed=seed, strict=False)
-    engine, rules = rig.engine, rig.rules
-    engine.go_live()
-    rig.keys.post(T_KEY)
-    rig.keys.pump()
-    rules.after_play = True
-    rules.between_plays(engine.s)
-    return rig
-
-
-@pytest.mark.parametrize("quarter,left", [(2, 120), (4, 45), (4, 1)])
-def test_in_the_last_two_minutes_of_a_half_the_time_out_is_called_when_the_play_ends(tmp_path, quarter, left):
-    rig = end_of_play(tmp_path, quarter, left)
-    said = [t for t, _, _ in rig.said]
-    assert OUT in said and LATE not in said and list(rig.engine.s.extras.used) == [1, 0]
-
-
-@pytest.mark.parametrize("quarter,left", [(2, 121), (4, 500), (1, 60), (3, 30)])
-def test_elsewhere_a_t_during_a_play_is_still_not_kept(tmp_path, quarter, left):
-    rig = end_of_play(tmp_path, quarter, left)
-    said = [t for t, _, _ in rig.said]
-    assert OUT not in said and said.count(LATE) == 1 and list(rig.engine.s.extras.used) == [0, 0]
-
-
-def test_the_run_out_question_late_in_a_half_says_the_time_out_comes_when_the_play_ends(tmp_path):
-    rig = scene(tmp_path, answers=["t", ENTER], returner=1, quarter=4, extras=dict(left=90))
-    rig.engine.t_live = True
-    rig.rnd.source = ScriptedRandom([], seed=5, strict=False)
-    assert rig.engine.run_it_out() == rig.engine.kick_return
-    said = [t for t, _, _ in rig.said]
-    assert said.count(X.text("NXT-18")) == 1 and X.text("NXT-15") not in said
-    assert rig.rules.timeout_kept and not rig.rules.timeout_late
-    assert rig.rules.grant_kept_timeout(rig.engine.s) == TIMEOUT_GRANTED and list(rig.engine.s.extras.used) == [1, 0]
-
-
-def test_the_late_in_half_key_logs_why(tmp_path):
-    path = debuglog.start("detailed", str(tmp_path / "logs"))
-    rig = scene(tmp_path / "rig", quarter=2, extras=dict(left=100))
-    assert rig.rules.timeout_key(rig.engine.s, True) == TIMEOUT_KEPT and not rig.rules.timeout_late
-    debuglog.flush(30)
-    lines = [line for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines() if "timeout_key" in line]
-    assert len(lines) == 1 and "last two minutes" in lines[0] and "kept" in lines[0], lines
-
-
-def test_the_sentence_and_the_key_help():
-    from nfl4.game import key_list
-    assert X.text("NXT-18").strip() == "the ball is live. you will have the time out when the play ends."
-    row = [r for r in key_list.ROWS if r.id == "timeout"][0]
-    assert "last two minutes of the second and fourth quarters and of overtime" in row.what and "is not kept for after the play" in row.what

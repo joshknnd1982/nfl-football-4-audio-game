@@ -379,7 +379,18 @@ def franchise_menu(g, speech, keys) -> None:
             raise _Closed()
         return act
 
+    def mended(action):
+        """D-252: after every item of a franchise's menu (a trade, a release, injured reserve, a signing, newer rosters), a team left with nobody
+        fit at a position in a week already prepared gets its stand-in at once (mode.mend_league: saved and logged only when one is made)."""
+        def run():
+            try:
+                return action()
+            finally:
+                mode.mend_league(g, store, "franchise menu")
+        return run
+
     if in_use:
+        mode.mend_league(g, store, "franchise menu opened")
         items = [Item(lambda: X.text("NXF-11"), enter=todo_menu),
                  Item(lambda: X.text("NXF-12"), enter=news_menu),
                  Item(lambda: X.text("NXF-13"), enter=roster_menu),
@@ -410,6 +421,9 @@ def franchise_menu(g, speech, keys) -> None:
     if not in_use:                                                           # issue 10 (D-223): every team's depth chart for single games and seasons
         items.append(Item(lambda: X.text("NXM-D01"), enter=depth_menu))
         items.append(Item(lambda: X.text("NXM-58"), enter=quarterbacks_menu))   # Q-088 (D-239): next to Depth charts, as in F9, Rules
+    if in_use:
+        for item in items:
+            item.enter = mended(item.enter)
     try:
         SpokenMenu(speech, keys, X.text("NXF-10"), items, space_enters=True, digits_jump=True).run()
     except _Closed:

@@ -104,9 +104,11 @@ class FranchiseSeason(SeasonMode):
         rosters_flow.at_opening(self.p)
         mend_week(self.p, "menu")                         # GitHub issue 21 (D-250): a week prepared before newer rosters were taken
         weekly.before_menu(self.p)
+        mend_week(self.p, "after the week's news")        # D-252: a trade accepted in the to-do list may take a team's last fit man
 
     def before_game(self) -> None:
         """The to-do list's deadline, the kick-off (design 8.1)."""
+        mend_week(self.p, "before the game")              # D-252: before the deadline's questions make a lineup
         weekly.before_game(self.p)
 
     def game_arguments(self) -> dict:
@@ -145,13 +147,19 @@ def mend_week(p, why: str) -> list:
     already so: before the week's menu and again before the kick-off, a week already prepared (or a play-off week) gets the stand-ins `settle` would
     have made (injuries.cover_missing: a made-up man, drawn only for a group that needs one, so a whole league draws nothing). The league is saved
     when one was made. Logged (rule 0.15: franchise stand_ins_mended). Returns the rows made."""
-    store = p.store
+    return mend_league(p.g, p.store, why)
+
+
+def mend_league(g, store, why: str) -> list:
+    """D-252: the mend of D-250 for every road to the same state. A trade (the player's own, or one that takes a computer team's man), a release,
+    injured reserve or a signing in the middle of a prepared week can leave a team with nobody fit at a position after the week's stand-ins were
+    made (found by work/i23_1208/midweek_probe.py: the player's third quarterback traded while his two others are hurt). The Franchise menu calls
+    this when it opens and after every one of its items; the week's menu, the to-do list's deadline and the kick-off call it through mend_week."""
     league = getattr(store, "league", None)
     if league is None or league.stage != SEASON or league.gtp < 1:
         return []
     if league.prepared != [league.season, league.gtp] and league.gtp <= league.regular_weeks:
         return []                                      # the week's first pass is still to come: its `settle` makes them
-    g = p.g
     made = injuries.cover_missing(league, league.gtp, lambda: (g.rnd, weekly.surnames_of(g)))
     if made:
         debuglog.event("franchise", "stand_ins_mended", logging.WARNING, week=league.gtp, why=why, rows=[row[:3] for row in made],

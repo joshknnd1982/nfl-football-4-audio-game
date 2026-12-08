@@ -10,6 +10,22 @@ This file lists everything new in each build of NFL Football 4, newest first, so
 - "N. F. L. rules" below means the game's default mode. "Classic" is the original game's exact mode (F9, Rules); most new things are in the N. F. L. rules only, the radio broadcast is in both.
 - Where a test says "Tell us", that is a question the maintainer wants answered.
 
+## 1.0.9 (2026-12-08, test build)
+
+Built from a tester's report on GitHub issue 23: T pressed during a play calls your time out as soon as the play ends again, in every quarter. Also a crash found while checking the franchise: a trade in the middle of a week no longer stops the game. Everything of 1.0.8 and earlier below is in it.
+
+### T pressed during a play calls your time out when the play ends, everywhere
+From a tester's report on GitHub issue 23: since 1.0.3, a T pressed after the snap was not used (outside the last two minutes of a half and of overtime), so the seconds before the next snap ran off the clock. He asked whether the N. F. L. does it the old way, and to put it back if so. It does: the referee gives a team its time out as soon as the ball is dead, so a coach who asks during the play has it the moment the play ends. Now, with the N. F. L. rules, in every quarter and in overtime, a T pressed while a play is running is kept: nothing is said during the play, and as soon as the play ends the referee calls your time out and the clock stops there, so no seconds run off before the next snap. The sentences "your time out came after the snap, so none was taken" and "the ball is live, so no time out is taken" are gone. In the run-out question of a kick-off, T says "the ball is live. you will have the time out when the play ends." T before the snap is as before: the play is not run and your menu comes again. The limits are as before: with no time out left, or one already called since the last play, you hear one sentence and the clock runs. F5, F6 and the README say it in the line for T.
+
+**How to test:** with the N. F. L. rules and time outs on, call a running play in the first or third quarter. After the quarterback says "Hike!", press T. Right after the play you should hear "time out called by" your team and the time outs you have left, and F4 should give the time the play ended at. Do the same on defense while the other team runs the ball.
+**Tell us:** a T pressed during a play that was not called when the play ended, or a time out you did not want. See the open question on GitHub issue 23 about plays that stop the clock by themselves.
+
+### A trade in the middle of a franchise week no longer stops the game
+Found while checking the franchise for the kind of crash of GitHub issues 20 to 22. If your team had three quarterbacks, two of them hurt, and you traded the third for a player of another position after the week had started, your team had nobody to play quarterback, and the game closed the next time it made your lineup: in the injury report, in your depth chart, or before the kick-off. The same happened to a computer team when your trade took its last fit player of a position. Now the game never closes for this. After every item of F9, Franchise (a trade, a release, injured reserve, a signing, newer rosters), and before the week's menu, the week's questions and the kick-off, a team with nobody fit at a position gets a stand-in at once, as at the start of a week. Until then such a place is said as "a stand-in". The game's log keeps a line each time.
+
+**How to test:** in a franchise, when two of your quarterbacks are hurt and you have a third (or sign one from the free agents), trade the fit one for a receiver (F9, Franchise, trades). Then open F9, Franchise, injury report, and play the week's game: both should work, and a stand-in plays quarterback.
+**Tell us:** a franchise that closes after a trade, a release or injured reserve, with a problem report saved right after you open it again.
+
 ## 1.0.8 (2026-12-08, test build)
 
 Built from a tester's reports on GitHub issues 20, 21 and 22: a franchise no longer stops after you take newer rosters, and a franchise that already stopped that way plays again. Everything of 1.0.7 and earlier below is in it.
@@ -195,20 +211,11 @@ From a tester's report (GitHub issue 11): "I tried to call a timeout before the 
 **How to test:** with the N. F. L. rules, play defense until the other team lines up for a field goal (the announcer names the kicker and the holder). Listen to the holder's count, "hut 1, hut 2, hut ... hike", and press T right as you hear "hike". You should hear the word cut off, "time out called by" your team, the time outs you have left, and then your defense menu again; the kick is tried again after your time out. Press T a moment later, during "the snap is good": the kick goes on, and the time out comes after the play, as before. F6 (in its list of keys) and the README's Keys section now say that T works until the holder or punter has said hike.
 **Tell us:** whether pressing T at "hike" now feels like icing the kicker, and whether there is any moment before a kick when T still does not work.
 
-## 0.16.22 (2026-11-09, test build)
-
-One change from a tester's GitHub issue: the depth chart moved to the Franchise menu, next to your roster. Everything of 0.16.21 and earlier below is still to be tested too.
-
-### The depth chart is in the Franchise menu now, next to your roster
-From a tester's suggestion (GitHub issue 10): "Consider moving deapth Chart to either roster or Franchise. I think this would make more sense." The depth chart was the seventeenth item of F9, Rules, among the rule switches. It is now in F9, Franchise. While you play a franchise, "your depth chart" is the item right after "your roster" (the fourth item; the items after it, from league history to play classic seasons, are each one further down). When you play single games or classic seasons with the N. F. L. rules, "Depth charts" (any of the 32 teams) is the last item of F9, Franchise. Inside, nothing changed: the starting lineup, every position, U and N to move a player, the key downs and moments, and back to the real or the staff's order. The roster is linked too: in F9, Franchise, your roster, Enter on a player now has "his place on the depth chart", which opens his position's order with the list on him, so U and N move him up and down right away. F9, Rules now has 17 items, Reset the last. What you set before is kept.
-
-**How to test:** with the N. F. L. rules and a franchise, open F9, Franchise and press Down three times: you should hear "your depth chart"; Enter opens your team's depth chart as before. Then go up one item to your roster, press Enter, Down to a backup, Enter, and choose "his place on the depth chart": you should hear his position's list starting on him; press U and he should move up one place. Outside a franchise, open F9, Franchise and press End: "Depth charts" lists the 32 teams. Open F9, Rules: the depth chart should be gone from it, Reset the seventeenth item.
-**Tell us:** whether the new places are where you would look for the depth chart, and if any help or menu still sends you to F9, Rules for it.
-
 ## Older versions
 
-The versions before 0.16.22 are in these files, newest first. Each is a markdown file in the `changelog` folder of this repository.
+The versions before 0.16.23 are in these files, newest first. Each is a markdown file in the `changelog` folder of this repository.
 
+- [0.16.22 to 0.16.22](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.22-to-0.16.22.md)
 - [0.16.21 to 0.16.21](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.21-to-0.16.21.md)
 - [0.16.19 to 0.16.20](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.19-to-0.16.20.md)
 - [0.16.16 to 0.16.18](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.16-to-0.16.18.md)

@@ -72,8 +72,8 @@ def broken_league(week=7, prepared=True):
     for man in [p for p in RR.members(league, TEAM) if p.pos == "QB"]:
         I.injure(league, man.id, "IJA", 6, 0, week - 2)
     league.injuries["stand_ins"][:] = [row for row in league.injuries["stand_ins"] if row[:2] != [TEAM, "QB"]]
-    with pytest.raises(LeagueError):
-        I.lineup(league, TEAM, week, True)                       # the kick-off of the report
+    table = I.lineup(league, TEAM, week, True)                   # the kick-off of the report: 1.0.7 stopped here
+    assert ((I.STAND_IN, "QB"), "a stand-in", I.stand_in_rating("QB")) in table      # D-252: a placeholder until the mend makes the stand-in
     return league
 
 
@@ -147,7 +147,7 @@ def test_the_weeks_menu_and_the_kickoff_call_the_mend_first(monkeypatch):
     mode = M.FranchiseSeason.__new__(M.FranchiseSeason)
     mode.p = P(store)
     mode.before_menu()
-    assert calls == ["opening", "menu", "week"]                  # after a newer roster offer (which mends by itself, D-249), before the week's news
+    assert calls == ["opening", "menu", "week", "after the week's news"]                  # after a newer roster offer (which mends by itself, D-249), before the week's news
     with pytest.raises(Stop):
         mode.game_arguments()
     assert calls[-1] == "kickoff"

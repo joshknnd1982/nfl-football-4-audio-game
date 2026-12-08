@@ -6,7 +6,7 @@ Remark pools (kind remark) are the DEFAULTS of the customizable file `remarks.tx
 
 ## Counts
 
-- Texts: 2817.
+- Texts: 2818.
 - The clock (design section 5): 25.
 - Timeouts (design 6.3): 26.
 - Challenges and reviews (design 6.1, 6.2, 6.4): 46.
@@ -16,7 +16,7 @@ Remark pools (kind remark) are the DEFAULTS of the customizable file `remarks.tx
 - Playbooks (design section 10): 830.
 - Menus and settings (design 10.4, 12): 254.
 - Statistics lines (C7, H11): 9.
-- Franchise (design section 11): 869.
+- Franchise (design section 11): 870.
 - The real coaches and players (NX-N, SX.11): 7.
 - The radio broadcast: the crew and its format (SY.1, BC.3, rule 0.27): 629.
 - Remark pools: TO 5, CHS 4, CHC 3, RVR 3, RVC 3, ON 3, QB 5, PN 4, BN 142, ASK 12, CKO 8, CBG 10, CSK 10, CTV 10, CTD 10, CFG 8, CFM 8, CTC 8, CTS 8, CFD 8, CRZ 8, CPN 8, CTM 8, CQE 8, CHT 8, CFN 8, CFT 6, CTT 8, CBO 8, SGN 4, CRW 3, SON 8, UPD 4, QUP 4, STA 6, ASN 4, SIN 6, SHT 8, SGO 4, NID 6, LID 6, DRV 6, CLK 4, CRG 20, CRS 20, CPC 24, CPI 18, CPT 12, CKR 10, CXR 12, STD 10, STV 8, SBG 8, SFD 6, SMW 6, SQE 6, SFN 8, SFT 4, NWB 4, NWU 4, NWC 4, NWS 4, NWL 4, NWY 4, NWZ 4, NWM 4, NWT 4, NWR 4, NWD 4, NWP 4, NWK 4, NWX 4, NWJ 4, NWH 4, IJA 3, IJB 3, IJC 3, IJD 3, IJE 3, IJF 3, IJG 3, IJH 3, IJK 3, IJL 3, IJM 3, IJX 4.
@@ -73,9 +73,9 @@ Remark pools (kind remark) are the DEFAULTS of the customizable file `remarks.tx
 - NXT-12 (sentence, say4): " you have 1 time out left. ". NXT-03 when the player has one left
 - NXT-13 (sentence, say5): " you have 1 time out left, and the <team> have <m>. ". NXT-08 when the player has one left (F1, H13)
 - NXT-14 (sentence, say4): " each team has <n> time outs for these two periods. ". start of a pair of play-off overtime periods that share their time outs (design 4)
-- NXT-15 (sentence, say5): " the ball is live, so no time out is taken. ". the T key during a live play, said only where a question waits (the run-out question, SX.2b, D-084; issue 11, D-233: no longer kept)
-- NXT-17 (sentence, say5): " your time out came after the snap, so none was taken. ". the end of a play during which the player pressed T (issue 11, Q-089, D-233: a T after the snap is not kept for after the play)
-- NXT-18 (sentence, say5): " the ball is live. you will have the time out when the play ends. ". the T key during a live play in the last two minutes of the second or the fourth quarter, said only where a question waits (the run-out question; issue 11, Q-095, D-242: kept for the end of the play)
+- NXT-15 (sentence, say5): " the ball is live, so no time out is taken. ". NOT SAID since issue 23 (D-251: a T during a live play is kept again, NXT-18 is said). It was: the T key during a live play, said only where a question waits (the run-out question, SX.2b, D-084; issue 11, D-233: no longer kept)
+- NXT-17 (sentence, say5): " your time out came after the snap, so none was taken. ". NOT SAID since issue 23 (D-251: a T during a live play is kept again and the time out is called when the play ends). It was: the end of a play during which the player pressed T (issue 11, Q-089, D-233: a T after the snap is not kept for after the play)
+- NXT-18 (sentence, say5): " the ball is live. you will have the time out when the play ends. ". the T key during a live play, said only where a question waits (the run-out question; issue 11, Q-095, D-242: kept for the end of the play; since issue 23, D-251, in every quarter and in overtime)
 - NXT-16 (sentence, say5): " there is no time left for a time out. ". the T key when the period has no time left (SX.2b)
 
 ## Challenges and reviews (design 6.1, 6.2, 6.4)
@@ -505,5 +505,3 @@ Remark pools (kind remark) are the DEFAULTS of the customizable file `remarks.tx
 - NXZ-58 (menu, say5): "Overload Blitz". defense call D058 of the catalog (call, list dg06, UNVERIFIED)
 - NXZ-59 (menu, say5): "Simulated Pressure". defense call D059 of the catalog (call, list dg06, SRC-SECONDARY)
 - NXZ-60 (menu, say5): "Creeper". defense call D060 of the catalog (call, list dg06, SRC-SECONDARY)
-- NXZ-61 (menu, say5): "Delayed Blitz". defense call D061 of the catalog (call, list dg06, UNVERIFIED)
-- NXZ-62 (menu, say5): "Cross Blitz". defense call D062 of the catalog (call, list dg06, UNVERIFIED)

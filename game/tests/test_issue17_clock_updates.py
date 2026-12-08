@@ -9,7 +9,7 @@ chooses (the runoff drawn as before, never more), and a time out stops it where 
 from pathlib import Path
 
 import pytest
-from test_issue11_14_followups import scene
+from test_issue23_t_kept import scene
 
 from nfl4.data import debuglog, settingsfile
 from nfl4.data.settings import Settings

@@ -159,16 +159,22 @@ def stand_in_rating(position: str) -> int:
     return T.FR_INJ_STAND_IN.get(position, T.FR_INJ_STAND_IN_OTHER)
 
 
-def placeholder_for(league: LeagueRecord, team: int, week: int, why: str):
+PLACEHOLDERS: list = []          # D-252: every (team, position, week, why) a lineup covered with no stand-in (a test and a soak read it; capped)
+
+
+def placeholder_for(league: LeagueRecord, team: int, week: int, why: str, name: str = ""):
     """GitHub issue 20 (D-249): the `make` of a lineup that only asks who played (a week looked at again after it was played): a place nobody of the
     team can play and no stand-in covers takes a nameless placeholder at the stand-in rating, kept nowhere, no draw. Logged as a warning (rule 0.15:
-    newer rosters taken after the week's stand-ins were made are the usual cause), so a lineup never stops the franchise."""
+    newer rosters taken after the week's stand-ins were made are the usual cause), so a lineup never stops the franchise. D-252: `name` is what a
+    menu or a game says for him until the week's own stand-in is made (mode.mend_league)."""
     def make(position):
         from ...data import debuglog
         import logging
         debuglog.event("franchise", "lineup_placeholder", logging.WARNING, team=team, position=position, week=week, why=why,
                        season=league.season)
-        return [team, position, "", stand_in_rating(position)]
+        if len(PLACEHOLDERS) < 1000:
+            PLACEHOLDERS.append((team, position, week, why))
+        return [team, position, name, stand_in_rating(position)]
     return make
 
 
@@ -232,7 +238,8 @@ def lineup(league: LeagueRecord, team: int, week: int, staff: bool, out=frozense
            use_chosen: bool = True, elevated: list | None = None) -> list:
     """The 34 places as they are played in the game of `week`: (identity, name, rating), identity the player's id or (STAND_IN, position). A place with
     nobody to play it takes the team's stand-in of its position; `make(position)` makes one when there is none (the week's `settle`, and a game in
-    progress), else that is an error (every lineup after the week's draws has the stand-ins it needs). A place a substitute plays (the next man up, a
+    progress), else a placeholder named "a stand-in" plays it and a warning is logged (D-252: every lineup after the week's draws should have the
+    stand-ins it needs, and a roster changed in the middle of a week is mended by mode.mend_league). A place a substitute plays (the next man up, a
     returner's cover) is played at REPLACEMENT LEVEL, the lower of his rating and his position's stand-in rating: the depth chart moves up one and a
     replacement player fills the bottom, so the hurt player's own rating counts for nothing (INJ-2) and his place counts the same whoever is behind
     him and in whatever order the places are (the review of SX.8k: with the next man's own rating an injury raised the strength of a team whose
@@ -297,7 +304,12 @@ def lineup(league: LeagueRecord, team: int, week: int, staff: bool, out=frozense
         if row is None and make is not None:
             row = make(position)
         if row is None:
-            raise LeagueError("team %d has nobody to play %s and no stand-in" % (team, position))
+            # D-252 (GitHub issues 20 to 22 were this error, and a trade of a team's last fit man in the middle of a week reached it by
+            # another road): a lineup never stops the program. The place is played by a placeholder called "a stand-in" at the stand-in
+            # rating, kept nowhere, no draw, logged as a warning; the franchise's menus and the kick-off then make the week's real
+            # stand-in (mode.mend_league).
+            from .. import nx_texts as X
+            row = placeholder_for(league, team, week, "no stand-in", X.text("NXI-66"))(position)
         return (STAND_IN, position), row[2], row[3]
 
     depths = {}

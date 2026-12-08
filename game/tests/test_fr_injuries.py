@@ -177,8 +177,8 @@ def test_the_quarterback_out_is_played_by_the_stand_in_and_a_returner_by_a_runni
     league = fresh()
     qb = player_at(league, 3, "QB")
     hurt(league, qb, 4)
-    with pytest.raises(LeagueError):
-        I.lineup(league, 3, 2, staff=False)                    # a group with nobody to play needs its stand-in (settle makes it)
+    table = I.lineup(league, 3, 2, staff=False)                # a group with nobody to play needs its stand-in (settle makes it);
+    assert table[D.PLACES_OF["QB"][0]] == ((I.STAND_IN, "QB"), "a stand-in", T.FR_INJ_STAND_IN["QB"])    # until then a placeholder (D-252)
     done = I.settle(league, 2, FakeRnd([0]), SURNAMES)          # rnd(1708) gives the first name, free: no redraw
     assert len(done.stand_ins) == 1 and done.stand_ins[0][:2] == [3, "QB"] and done.stand_ins[0][3] == T.FR_INJ_STAND_IN["QB"]
     table = I.lineup(league, 3, 2, staff=False)

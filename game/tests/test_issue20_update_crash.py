@@ -81,8 +81,9 @@ def events(monkeypatch):
 def test_a_week_looked_at_again_with_nobody_to_play_counts_a_placeholder_and_logs_it(events):
     league = season_league(3)
     hurt_all(league, TEAM, "QB", 1)
-    with pytest.raises(LeagueError):
-        I.lineup(league, TEAM, 2, True, hurt_before=2)          # the state of the report: no stand-in for week 2 (taken away after it was made)
+    table = I.lineup(league, TEAM, 2, True, hurt_before=2)      # the state of the report: no stand-in for week 2 (taken away after it was made)
+    assert ((I.STAND_IN, "QB"), "a stand-in", I.stand_in_rating("QB")) in table      # 1.0.7 stopped here; D-252: a placeholder plays the place
+    events.clear()
     before = league.to_json()
     for staff in (True, False):
         played = people.played_ids(league, TEAM, 2, staff)

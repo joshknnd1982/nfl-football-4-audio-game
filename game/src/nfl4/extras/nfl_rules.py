@@ -108,7 +108,7 @@ from ..game import outcome as O
 from ..game.gamestate import other, own_half
 from ..game.playtables import QB_DRAW, QB_KEEPER, QB_SNEAK
 from ..game.rules import (FAIR_CATCH_KICK, FOUL_BEFORE_SNAP, GO_ON, NORMAL_KICKOFF, OT_COIN_TOSS, OT_KICK_OFF, OT_SAME_BALL, OVERTIME_OVER,
-                          PERIOD_OVER, SCRAMBLE, TIMEOUT_GRANTED, TIMEOUT_KEPT, TIMEOUT_LATE, TIMEOUT_REFUSED, ClassicRules)
+                          PERIOD_OVER, SCRAMBLE, TIMEOUT_GRANTED, TIMEOUT_KEPT, TIMEOUT_REFUSED, ClassicRules)
 from ..game.setup import DEFENSE_ITEMS, OFFENSE_ITEMS
 from . import kick_flow
 from . import nx_texts as X
@@ -117,7 +117,7 @@ from . import remarks
 from . import rules_2026 as R
 from . import timeouts
 from . import tuning as T
-from .clock import RUNNING_KINDS, NflPeriodClock, is_warning_period, late_window
+from .clock import RUNNING_KINDS, NflPeriodClock, late_window
 from .defense_flow import DefenseFlow
 from .kick_flow import KickFlow
 from .offense_flow import W_FOR, W_NO_BOOK, OffenseFlow, text_for
@@ -139,7 +139,6 @@ log = logging.getLogger("nfl4.extras")
 TIMEOUT = "timeout"
 TIMEOUT_ACTION = (TIMEOUT, 0)
 NAME = "N. F. L. rules"
-LATE_T_SECONDS = 120                    # Q-095 (D-242): the last two minutes of a half, where a T during a play is kept for its end
 KEY_F5, KEY_F6, KEY_F7 = "116", "117", "118"
 # SX.10d: the help of the defense menus and the kicks of 2026 (F6), for a player who uses a playbook (their words are F7's,
 # descriptions.F7_WORD_ROWS)
@@ -170,10 +169,8 @@ class NflRules(ClassicRules):
         self.qb_on = bool(qb_on)                  # the quarterback's sneak, keeper, draw and scramble (SX.5, off unless given)
         self.challenges_on = bool(challenges_on)  # the ruling model, booth reviews and challenges (SX.6, off unless given)
         self.auto_sides = tuple(auto_sides)       # the sides whose timeouts, penalty choices and onside kicks the computer decides
-        self.timeout_kept = False                 # H18: the T key was pressed while the ball was not yet in play (a pause between periods): granted
-                                                  # at the next dead-ball moment; or while a play was live (timeout_late): never granted (Q-089)
-        self.timeout_late = False                 # issue 11 (Q-089, D-233): T came after the snap: no time out, one sentence when the play ends
-        self.timeout_told = False                 # the run-out question already said so (NXT-15): nothing more at the end of the play
+        self.timeout_kept = False                 # H18: the T key was pressed while a play was live or in a pause between periods: granted at
+                                                  # the next dead-ball moment (issue 23, D-251: a live play's T is kept again, everywhere)
         self.kickoff_safety = False               # issue 16: the kick-off being made is a safety kick (its menu, asked again, has the safety punt)
         self.kickoff_rekick = False               # Q-094 (D-238): the kick-off being made is a kick made again after a foul
         self.try_due = False                      # SX.13: a touchdown's try is still to be played (a timeout may come before it at 0:00)
@@ -838,16 +835,12 @@ class NflRules(ClassicRules):
         once and the timeout is called or refused with its sentence. `undo` gives the snap's runoff back (the T came during the snap
         count, so the play is not run); `called` is then what the snap took of the dead-ball period."""
         if live:
+            # GitHub issue 23 (D-251, the tester: "restore it to previous behavior"): a T pressed while the ball is live is kept in every
+            # quarter and in overtime, and the time out is called the moment the play ends, before the runoff is drawn, so no seconds
+            # run before the next snap (4-5-1: the referee declares the time out while the ball is dead, on the request). D-233's "not
+            # kept" and its exceptions for the last two minutes (D-242, D-243) are gone.
             self.timeout_kept = True
-            if where == "live play" and not self.late_in_half(state):
-                # issue 11 (Q-089, D-233, the tester's "a, with an exception"): the ball is snapped, so the key is not kept for after the play;
-                # one sentence says so when the play ends. Q-095 (D-242, the tester's "b"): in the last two minutes of the second and the fourth
-                # quarter it is still kept and the time out is called as soon as the play ends (as before D-233), to save the seconds.
-                # Q-098 (D-243, the tester's "1 b"): the last two minutes of overtime too.
-                self.timeout_late = True
-                self._log_timeout_key(state, where, TIMEOUT_LATE)
-                return TIMEOUT_KEPT
-            self._log_timeout_key(state, where, TIMEOUT_KEPT, ("the last two minutes of overtime" if state.quarter >= 5 else "the last two minutes of a half") if where == "live play" else "")
+            self._log_timeout_key(state, where, TIMEOUT_KEPT, "called when the play ends" if where == "live play" else "")
             return TIMEOUT_KEPT
         self.game.stopspeech()
         return self._call_timeout(state, "before the snap" if undo is not None else "dead ball", undo, called)
@@ -857,21 +850,9 @@ class NflRules(ClassicRules):
         if not self.timeout_kept:
             return None
         self.timeout_kept = False
-        late, self.timeout_late = self.timeout_late, False
         if state.extras is None or not state.extras.timeouts_on:
             return None
-        if late:                                  # issue 11 (Q-089, D-233): pressed after the snap: no time out, the clock goes on as it would
-            if not self.timeout_told:
-                self.game.say5(X.text("NXT-17"))
-            self.timeout_told = False
-            self._log_timeout_key(state, "after the play", TIMEOUT_LATE, "pressed after the snap")
-            return TIMEOUT_LATE
         return self._call_timeout(state, "after the play", None)
-
-    def late_timeout_told(self, state) -> None:
-        """The run-out question said NXT-15 (the ball is live, no time out) at once: the end of the play says nothing more."""
-        if self.timeout_late:
-            self.timeout_told = True
 
     def ball_live(self, state) -> None:
         """SX.13 (4-5-1 Item 3, 3-8-1): a snap or a kick ends the dead-ball period, so a timeout called before a kick-off, a punt, a
@@ -932,21 +913,9 @@ class NflRules(ClassicRules):
         return self.penalty.try_replayed
 
     def live_timeout_sentence(self) -> str:
-        """The T key in a question during a live play (the run-out question): no time out (D-233), or, in the last two minutes of a half, the
-        time out when the play ends (Q-095, D-242)."""
-        return X.text("NXT-15" if self.timeout_late else "NXT-18")
-
-    @staticmethod
-    def late_in_half(state) -> bool:
-        """Q-095 (D-242): the last two minutes of the second or the fourth quarter (the two-minute warning's time, 4-1-3), where a T pressed
-        during a play is kept for the end of the play. Q-098 (D-243, the tester's "1 b"): the last two minutes of overtime too, in every
-        overtime period that has a two-minute warning (the regular season's one period, 16-1-3 (e); every second play-off period, 16-1-4)."""
-        x = state.extras
-        if x is None or not 0 <= x.left <= LATE_T_SECONDS:
-            return False
-        if state.quarter in (2, 4):
-            return True
-        return state.quarter >= 5 and is_warning_period(x.period, x.postseason)
+        """The T key in a question during a live play (the run-out question): the time out comes when the play ends (issue 23, D-251: in
+        every quarter and in overtime)."""
+        return X.text("NXT-18")
 
     def grant(self, state, side: int) -> None:
         """A timeout: charged, the clock stopped after u seconds, the whistle (foot11), the announcer, a remark 1 in 3."""
