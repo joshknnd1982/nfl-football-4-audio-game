@@ -102,6 +102,7 @@ class FranchiseSeason(SeasonMode):
         (rosters_flow.at_opening; the week's menu is outside every game)."""
         from . import rosters_flow
         rosters_flow.at_opening(self.p)
+        mend_week(self.p, "menu")                         # GitHub issue 21 (D-250): a week prepared before newer rosters were taken
         weekly.before_menu(self.p)
 
     def before_game(self) -> None:
@@ -115,6 +116,7 @@ class FranchiseSeason(SeasonMode):
         league = p.store.league
         if league is None or league.stage != SEASON:
             return {}
+        mend_week(p, "kickoff")                           # GitHub issue 21 (D-250): never a kick-off with a group nobody can play
         g = p.g
         other = team_index(p.season.tn3, p.season.tn4)
         staff = bool(g.options.settings.game.nx_fr_auto)
@@ -133,6 +135,29 @@ class FranchiseSeason(SeasonMode):
     def season_over(self) -> None:
         from . import offseason
         offseason.run(self.p)
+
+
+def mend_week(p, why: str) -> list:
+    """GitHub issue 21 (D-250; Dennis, 1.0.7: "after updating rosters can't continue franchise"): a franchise saved by 1.0.7 after newer rosters were
+    taken in the middle of a week (after the week's `settle`) may have a group whose last fit man the update released, with no stand-in (his save: the
+    Bengals' quarterbacks Burrow and Flacco hurt, the staff's signed third quarterback released by the update), and the kick-off stopped the program
+    with "team 1 has nobody to play QB and no stand-in". Issue 20 (D-249) makes the stand-in when the rosters are taken; this mends a league that is
+    already so: before the week's menu and again before the kick-off, a week already prepared (or a play-off week) gets the stand-ins `settle` would
+    have made (injuries.cover_missing: a made-up man, drawn only for a group that needs one, so a whole league draws nothing). The league is saved
+    when one was made. Logged (rule 0.15: franchise stand_ins_mended). Returns the rows made."""
+    store = p.store
+    league = getattr(store, "league", None)
+    if league is None or league.stage != SEASON or league.gtp < 1:
+        return []
+    if league.prepared != [league.season, league.gtp] and league.gtp <= league.regular_weeks:
+        return []                                      # the week's first pass is still to come: its `settle` makes them
+    g = p.g
+    made = injuries.cover_missing(league, league.gtp, lambda: (g.rnd, weekly.surnames_of(g)))
+    if made:
+        debuglog.event("franchise", "stand_ins_mended", logging.WARNING, week=league.gtp, why=why, rows=[row[:3] for row in made],
+                       version=league.roster_version)
+        store.save()
+    return made
 
 
 def say_team_rating(g, league) -> None:

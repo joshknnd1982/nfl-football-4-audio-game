@@ -18,6 +18,12 @@ From a tester's report on GitHub issue 20: he moved his franchise to the next we
 **How to test:** open the franchise that closed after the roster update and move on to the next week: it should open, say the week's news and go on. In a franchise, take newer rosters when the game offers them, or with F9, Franchise, get the latest rosters, then play the week's game and the next weeks.
 **Tell us:** a franchise that still closes after newer rosters, with a problem report saved right after you open it again.
 
+### A franchise that stopped at "play game" after newer rosters plays again
+From a tester's reports on GitHub issues 21 and 22: after he took newer rosters in the middle of a week (F9, Franchise, get the latest rosters, all teams but his own), the game closed as soon as he chose to play the week's game, at every try. The new rosters had let go a computer team's extra quarterback, signed while its two quarterbacks were hurt, and the stand-ins for that week had already been made, so that team had nobody to play quarterback. The fix above stops this from happening when you take newer rosters. A franchise that was already saved this way by 1.0.7 is now mended when you open it: before the week's menu, and again just before the kick-off, a team with nobody fit to play a position gets its stand-in for that week, the franchise is saved, and the game goes on. Nothing else of your franchise changes, and a franchise that needs no stand-in is not touched. The game's log says each stand-in it had to add.
+
+**How to test:** open the franchise that closed when you chose to play the game, after you took newer rosters. Choose to play the week's game: it should start and play through. Then play the next weeks.
+**Tell us:** a franchise that still closes at the week's menu or when you choose to play the game, with a problem report saved right after you open it again.
+
 ## 1.0.7 (2026-11-19, test build)
 
 Built from a tester's report on GitHub issue 19: in a franchise you can elevate a practice squad player for one game in place of a hurt player, and the menus no longer repeat for a key code that no key has. Everything of 1.0.6 and earlier below is in it.
@@ -197,32 +203,11 @@ From a tester's suggestion (GitHub issue 10): "Consider moving deapth Chart to e
 **How to test:** with the N. F. L. rules and a franchise, open F9, Franchise and press Down three times: you should hear "your depth chart"; Enter opens your team's depth chart as before. Then go up one item to your roster, press Enter, Down to a backup, Enter, and choose "his place on the depth chart": you should hear his position's list starting on him; press U and he should move up one place. Outside a franchise, open F9, Franchise and press End: "Depth charts" lists the 32 teams. Open F9, Rules: the depth chart should be gone from it, Reset the seventeenth item.
 **Tell us:** whether the new places are where you would look for the depth chart, and if any help or menu still sends you to F9, Rules for it.
 
-## 0.16.21 (2026-11-09, test build)
-
-Three changes from a tester's GitHub issues: the field goal's length on the radio, a franchise that saves again after a man comes back from a reserve list, and rosters that update for every team. Everything of 0.16.20 and earlier below is still to be tested too.
-
-### The announcer says how long a field goal try is
-From a tester's request (GitHub issue 7): "have radio announcer tell you the distance of the field goal being attempted. It should be just like in a radio broadcast." With the radio play calls (F9, Rules, Play calls: radio, the default), the call before every field goal now names its length, for example "Here comes Kim for a 42-yard field goal attempt." A try of 50 yards or more is called a long one, a little more excited. The fair catch kick says its length too, and some of the calls after the kick say it again ("From 42 yards, right through!"). The length is counted as on a real field: the yards to the goal line, plus 7 for the hold and 10 for the end zone, where the goal posts stand. It works with the N. F. L. rules and with Classic. With Play calls set to plain, the game keeps the original game's words, which have no length.
-
-**How to test:** play a game with the radio play calls on and kick a field goal from your opponent's 25 yard line (Field Goal in the play menu): the announcer should say a 42-yard try. Try one from the opponent's 35 or farther out: it should be called a long one. Listen after the kick for the length said again on some kicks.
-**Tell us:** whether the length comes at the right moment, and whether any wording sounds wrong.
-
-### A franchise saves again after a man comes back from a reserve list
-From a tester's report (GitHub issue 8): "After activating someone off injured reserve it can't save the franchise." A man who was on injured reserve, the PUP list or the NFI list when the franchise began had no contract, and activating him brought him back to the 53 without one, so from then on the franchise could not be saved and every change after it was lost when the game closed. Now he comes back on a new contract at the market price for his position and rating (the same contract the roster cut gives a man who comes back from a list), and the question before you press Enter says it, for example "Kerby Joseph comes back on a new contract of 3.3 million for 4 years." A man you placed on injured reserve yourself keeps his own contract. If a man on your roster ever has no contract again, the game now gives him one when it saves instead of refusing to save, and writes that in its log.
-
-**How to test:** in a franchise with the N. F. L. rules, from week 5 on, open F9, Franchise, injured reserve, your players on the reserve lists. Choose a man who was on a list when the franchise began (one on the PUP list can be activated at once; one on injured reserve is designated first, then activated). Before Enter you should hear his new contract. After the activation, quit the game and start it again: he should still be on your active roster, and the game should not say that the franchise could not be saved.
-**Tell us:** if any change of a franchise is gone after you start the game again, or if the game says the franchise could not be saved.
-
-### Get the latest rosters brings every team up to date, and your own franchise team too if you want
-From a tester's report (GitHub issue 9): "It says 4 teams can't be updated. I also haven't played a game or made any trades. My roster wasn't updated." Two things were wrong. (1) The day after a game, several teams' own roster pages are a day behind their moves: the players called up from the practice squad for the game are still listed on the 53, and a player just released is still on the practice squad. The game then counted more than 53 players or more than 17 on the practice squad and kept the whole team as it was. Now, for such a team, the game also reads the team's own transactions page: only the players it called up for the game go back to the practice squad, never more than the squad has room for and never a player the team signed to its 53; a player the page says was released is left out, and a player it says was placed on injured reserve stays there. Measured on the real pages of November 9: all 32 teams came up to date, where 3 had been kept. (2) In a franchise, the update never changed your own team. The question after the update now has a third answer, "Yes, all 32 teams, my own team too": your team becomes its real roster of that day, the players you put first on your depth chart stay first while they are with you, and a starter you chose who left is named once. The first answer, "No, keep my league as it is", is still the one Enter and Escape take, and the second still leaves your team as it is.
-
-**How to test:** start a franchise with the N. F. L. rules, then choose F9, Franchise, get the latest rosters (it needs the internet). The game should say where the rosters came from and, on most days, no team that could not be read. When it asks about your league, press Down twice and Enter: "Yes, all 32 teams, my own team too". You should hear how many players moved or joined; then look at your roster (F9, Franchise, roster) and your depth chart: your team should match its real team today.
-**Tell us:** if the game still says that some teams could not be read (and on what day), or if a player of your team is not where his real team has him.
-
 ## Older versions
 
-The versions before 0.16.21 are in these files, newest first. Each is a markdown file in the `changelog` folder of this repository.
+The versions before 0.16.22 are in these files, newest first. Each is a markdown file in the `changelog` folder of this repository.
 
+- [0.16.21 to 0.16.21](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.21-to-0.16.21.md)
 - [0.16.19 to 0.16.20](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.19-to-0.16.20.md)
 - [0.16.16 to 0.16.18](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.16-to-0.16.18.md)
 - [0.16.15 to 0.16.15](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.15-to-0.16.15.md)
