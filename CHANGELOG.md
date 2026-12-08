@@ -10,7 +10,9 @@ This file lists everything new in each build of NFL Football 4, newest first, so
 - "N. F. L. rules" below means the game's default mode. "Classic" is the original game's exact mode (F9, Rules); most new things are in the N. F. L. rules only, the radio broadcast is in both.
 - Where a test says "Tell us", that is a question the maintainer wants answered.
 
-## Unreleased (since 1.0.7)
+## 1.0.8 (2026-12-08, test build)
+
+Built from a tester's reports on GitHub issues 20, 21 and 22: a franchise no longer stops after you take newer rosters, and a franchise that already stopped that way plays again. Everything of 1.0.7 and earlier below is in it.
 
 ### A franchise no longer stops after you take newer rosters
 From a tester's report on GitHub issue 20: he moved his franchise to the next week, said yes when the game offered newer real rosters, and the game closed; it then closed again at every start of that franchise. The newer rosters had taken away the only running back of a team who was not hurt, and when the game looked back at last week's games to count who played, it found nobody to play that place. Now a place like that is counted as played by a stand-in, and the week goes on: the team gets its stand-in for the new week as usual. When you take newer rosters in the middle of a week (F9, Franchise, get the latest rosters), a team left with nobody fit at a position gets its stand-in at once, so the week's games can be played. A franchise that already stopped this way opens again with this build; nothing of it is lost. The game's log says each time a stand-in had to be added this way.
