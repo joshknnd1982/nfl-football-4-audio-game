@@ -10,6 +10,14 @@ This file lists everything new in each build of NFL Football 4, newest first, so
 - "N. F. L. rules" below means the game's default mode. "Classic" is the original game's exact mode (F9, Rules); most new things are in the N. F. L. rules only, the radio broadcast is in both.
 - Where a test says "Tell us", that is a question the maintainer wants answered.
 
+## Unreleased (since 1.0.7)
+
+### A franchise no longer stops after you take newer rosters
+From a tester's report on GitHub issue 20: he moved his franchise to the next week, said yes when the game offered newer real rosters, and the game closed; it then closed again at every start of that franchise. The newer rosters had taken away the only running back of a team who was not hurt, and when the game looked back at last week's games to count who played, it found nobody to play that place. Now a place like that is counted as played by a stand-in, and the week goes on: the team gets its stand-in for the new week as usual. When you take newer rosters in the middle of a week (F9, Franchise, get the latest rosters), a team left with nobody fit at a position gets its stand-in at once, so the week's games can be played. A franchise that already stopped this way opens again with this build; nothing of it is lost. The game's log says each time a stand-in had to be added this way.
+
+**How to test:** open the franchise that closed after the roster update and move on to the next week: it should open, say the week's news and go on. In a franchise, take newer rosters when the game offers them, or with F9, Franchise, get the latest rosters, then play the week's game and the next weeks.
+**Tell us:** a franchise that still closes after newer rosters, with a problem report saved right after you open it again.
+
 ## 1.0.7 (2026-11-19, test build)
 
 Built from a tester's report on GitHub issue 19: in a franchise you can elevate a practice squad player for one game in place of a hurt player, and the menus no longer repeat for a key code that no key has. Everything of 1.0.6 and earlier below is in it.

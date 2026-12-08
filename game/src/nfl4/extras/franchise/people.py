@@ -181,9 +181,11 @@ def week_sums(league, week: int) -> list:
 
 
 def played_ids(league, team: int, week: int, staff: bool) -> set:
-    """The players who played their own place in the game of `week` (the week's lineup; the injuries of that week's own game do not count: he played it)."""
+    """The players who played their own place in the game of `week` (the week's lineup; the injuries of that week's own game do not count: he played it).
+    GitHub issue 20 (D-249): the week is looked at again after it was played, and newer rosters taken in between may have taken a group's last fit man
+    away, so a place nobody can play takes a nameless placeholder (as `injuries.week_table` does), never an error: it is nobody's own place."""
     if team in hurt_teams(league, week):
-        table = injuries.lineup(league, team, week, staff, hurt_before=week)
+        table = injuries.lineup(league, team, week, staff, hurt_before=week, make=injuries.placeholder_for(league, team, week, "played_ids"))
     else:
         table = plain_table(league, team)
     roster = league.rosters[team - 1]

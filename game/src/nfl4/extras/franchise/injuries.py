@@ -159,6 +159,36 @@ def stand_in_rating(position: str) -> int:
     return T.FR_INJ_STAND_IN.get(position, T.FR_INJ_STAND_IN_OTHER)
 
 
+def placeholder_for(league: LeagueRecord, team: int, week: int, why: str):
+    """GitHub issue 20 (D-249): the `make` of a lineup that only asks who played (a week looked at again after it was played): a place nobody of the
+    team can play and no stand-in covers takes a nameless placeholder at the stand-in rating, kept nowhere, no draw. Logged as a warning (rule 0.15:
+    newer rosters taken after the week's stand-ins were made are the usual cause), so a lineup never stops the franchise."""
+    def make(position):
+        from ...data import debuglog
+        import logging
+        debuglog.event("franchise", "lineup_placeholder", logging.WARNING, team=team, position=position, week=week, why=why,
+                       season=league.season)
+        return [team, position, "", stand_in_rating(position)]
+    return make
+
+
+def cover_missing(league: LeagueRecord, week: int, sources) -> list:
+    """GitHub issue 20 (D-249): after newer rosters are taken in the middle of a week (F9, get the latest rosters, after the week's `settle`), a group
+    the update left with nobody fit gets its stand-in for that week as `settle` gives one (a made-up man drawn the same way; no squad man is brought up,
+    so no elevation is charged twice). Draws only for a group that needs one; `sources()` gives (rnd, surnames), called only then. Returns the rows made."""
+    made: list = []
+    for team in range(1, D.TEAMS + 1):
+
+        def make(position, team=team):
+            rnd, surnames = sources()
+            row = make_stand_in(league, team, position, rnd, surnames)
+            league.injuries["stand_ins"].append(row)
+            made.append(row)
+            return row
+        lineup(league, team, week, staff=False, make=make)
+    return made
+
+
 def used_names(league: LeagueRecord, extra=()) -> set:
     names = {p.name for p in league.players.values() if p.status == "active"}      # the roster's names are in use
     names |= {row[2] for row in list(extra) + league.injuries["stand_ins"]}

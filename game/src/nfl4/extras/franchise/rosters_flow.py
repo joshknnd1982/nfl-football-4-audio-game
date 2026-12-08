@@ -506,6 +506,21 @@ def keep_league_copy(store, version: str) -> str | None:
     return target if files.copy(D.LEAGUE_FILE, target) else None
 
 
+def cover_week(g, league) -> None:
+    """GitHub issue 20 (D-249): newer rosters taken after this week's stand-ins were made (F9 in the middle of a week, or the play-offs) may leave a
+    group with nobody fit: it gets its stand-in now, as the week's `settle` would have made it. Before the week's first pass nothing is done (its
+    `settle` makes them, a squad man first). Logged (rule 0.15)."""
+    from . import injuries, weekly
+    from .league import SEASON
+    if league.stage != SEASON or league.gtp < 1:
+        return
+    if league.prepared != [league.season, league.gtp] and league.gtp <= league.regular_weeks:
+        return
+    made = injuries.cover_missing(league, league.gtp, lambda: (g.rnd, weekly.surnames_of(g)))
+    if made:
+        debuglog.event("rosters", "stand_ins_after_update", logging.INFO, week=league.gtp, rows=[row[:2] for row in made])
+
+
 def apply_update(g, store, real, version: str, own_too: bool = False) -> str:
     """Yes: the league saved and kept as a copy, the 31 teams (`own_too`: all 32, the player's too; issue 9) brought up to the file
     (roster_update.update), the whole-file check, the league saved. Anything that fails puts the league back as it was (nothing half done) and says so."""
@@ -517,6 +532,7 @@ def apply_update(g, store, real, version: str, own_too: bool = False) -> str:
     try:
         known = RU.known_real_names(real, backup_names(folder_of(g)))
         counts = RU.update(league, real, known, own_too=True) if own_too else RU.update(league, real, known)
+        cover_week(g, league)
         league.check()
     except Exception:
         log.exception("the league could not be brought up to the newer rosters")
