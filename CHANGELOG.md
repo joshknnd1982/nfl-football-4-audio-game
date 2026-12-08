@@ -1,6 +1,6 @@
 # Changelog: what is new, and how to test it
 
-This file lists everything new in each build of NFL Football 4, newest first, so that players and outside testers know what changed and what to try. Version 1.0.0 is the first full release. The versions before it are test builds, published on GitHub as pre-releases (the first from 0.16.2).
+This file lists everything new in each build of NFL Football 4, newest first, so that players and outside testers know what changed and what to try. Version 1.0.0 was the first full release and 1.1.0 is the second; between them, 1.0.1 to 1.0.9 are test builds. The versions before 1.0.0 are test builds, published on GitHub as pre-releases (the first from 0.16.2).
 
 ## Before you start
 
@@ -9,6 +9,15 @@ This file lists everything new in each build of NFL Football 4, newest first, so
 - **Keys:** F1 repeats the last prompt, F5 lists every key, F6 explains the game, F7 explains football words, F9 opens the added functions.
 - "N. F. L. rules" below means the game's default mode. "Classic" is the original game's exact mode (F9, Rules); most new things are in the N. F. L. rules only, the radio broadcast is in both.
 - Where a test says "Tell us", that is a question the maintainer wants answered.
+
+## 1.1.0 (2026-12-08, release)
+
+The second full release of NFL Football 4. It is the game of the test build 1.0.9: nothing in how the game plays or sounds changed since 1.0.9. It gathers everything of the test builds 1.0.1 to 1.0.9, listed below with how to test each: substitutions during a game (the U key), packages by formation and for the kicks, the computer resting its starters late in a game, Clock updates, the latest rosters keeping each team's own depth chart, back to the real team's order, elevating a practice squad player, a penalty on the try moving the extra point, a time out after a kick choice letting you choose again, a time out pressed during a play called as soon as the play ends, and the fixes of the franchise crashes after newer rosters or a trade in the middle of a week. Everything of 1.0.9 and earlier below is in it.
+
+### The second full release
+The installer's first page no longer calls this a test build: it says version 1.1.0, a full release. The game's About says version 1.1.0. A portable zip comes with this release too: unpack it anywhere and start nfl4.exe in its 64-bit or 32-bit folder, with nothing installed; it keeps your settings in the same place as the installed game.
+
+**How to test:** run the installer `nfl4-setup-1.1.0.exe` over 1.0.0 or a test build: its first page says "version 1.1.0, a full release", and your settings, saved games and franchise are still there after it. In the game press F9, then Up once (the menu goes around to its last item, About), then Enter: you hear "Version 1.1.0."
 
 ## 1.0.9 (2026-12-08, test build)
 
@@ -201,20 +210,11 @@ From a tester's report (GitHub issue 12): "when going for 2 points if a penalty 
 **How to test:** with the N. F. L. rules, score a touchdown, choose "try for two point conversion" and, in the play menu, press T. You should hear the time out called, then "select" and "try for two point conversion" again; press Up to hear "kick for extra point" and Enter to kick, or Enter right away to keep the try for two. Play more tries for two until a flag is thrown on one and the try is played again: the same choice should come after the referee's words. Classic is unchanged: it has no penalties or time outs.
 **Tell us:** whether the choice comes every time a flag or a time out stops your try, and whether starting on the try for two feels right.
 
-## 0.16.23 (2026-11-09, test build)
-
-One change from a tester's GitHub issue: a time out pressed while the holder or punter says "hike" is called before the kick. Everything of 0.16.22 and earlier below is still to be tested too.
-
-### A time out while the holder says "hike" ices the kicker
-From a tester's report (GitHub issue 11): "I tried to call a timeout before the kicker kicked a Field goal. It wasn't granted." His problem report showed T pressed while the holder was still saying "hike". The game had already counted the kick as snapped at the start of that word, so it kept the time out for after the play: the field goal was good, and the time out was used up before the kick-off. Now the holder's or punter's "hike" still belongs to the snap count: T while it is said stops it at once, the time out is called, the kick is not made and the play menu comes again. This works the same for a field goal, a punt and the kick after a touchdown. Once "hike" has been said the kick is live, and a T then is kept for the end of the play, as before. A play from scrimmage is unchanged: it is live from the quarterback's "Hike!", where the snap sound starts.
-
-**How to test:** with the N. F. L. rules, play defense until the other team lines up for a field goal (the announcer names the kicker and the holder). Listen to the holder's count, "hut 1, hut 2, hut ... hike", and press T right as you hear "hike". You should hear the word cut off, "time out called by" your team, the time outs you have left, and then your defense menu again; the kick is tried again after your time out. Press T a moment later, during "the snap is good": the kick goes on, and the time out comes after the play, as before. F6 (in its list of keys) and the README's Keys section now say that T works until the holder or punter has said hike.
-**Tell us:** whether pressing T at "hike" now feels like icing the kicker, and whether there is any moment before a kick when T still does not work.
-
 ## Older versions
 
-The versions before 0.16.23 are in these files, newest first. Each is a markdown file in the `changelog` folder of this repository.
+The versions before 0.16.24 are in these files, newest first. Each is a markdown file in the `changelog` folder of this repository.
 
+- [0.16.23 to 0.16.23](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.23-to-0.16.23.md)
 - [0.16.22 to 0.16.22](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.22-to-0.16.22.md)
 - [0.16.21 to 0.16.21](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.21-to-0.16.21.md)
 - [0.16.19 to 0.16.20](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/changelog/CHANGELOG-0.16.19-to-0.16.20.md)
