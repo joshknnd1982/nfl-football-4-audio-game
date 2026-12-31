@@ -30,6 +30,7 @@ from ctypes import wintypes
 from ..data import debuglog
 from ..game.keys import WINDOWS_KEYS
 from ..game.texts import CAPTION
+from .keynames import KEY_NAMES, key_name  # noqa: F401  (the names were here first; the tests read them from here)
 
 log = logging.getLogger(__name__)
 
@@ -39,26 +40,6 @@ VK_F10 = 121
 
 WM_DESTROY, WM_CLOSE = 0x0002, 0x0010
 WM_KEYDOWN, WM_KEYUP, WM_CHAR, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR = 0x0100, 0x0101, 0x0102, 0x0104, 0x0105, 0x0106
-KEY_NAMES = {8: "Backspace", 9: "Tab", 13: "Enter", 16: "Shift", 17: "Ctrl", 18: "Alt", 19: "Pause", 20: "CapsLock", 27: "Escape",
-             32: "Space", 33: "PageUp", 34: "PageDown", 35: "End", 36: "Home", 37: "Left", 38: "Up", 39: "Right", 40: "Down",
-             44: "PrintScreen", 45: "Insert", 46: "Delete", 91: "LeftWindows", 92: "RightWindows", 93: "Menu", 144: "NumLock",
-             145: "ScrollLock", 186: "Semicolon", 187: "Equals", 188: "Comma", 189: "Minus", 190: "Period", 191: "Slash",
-             192: "Backquote", 219: "OpenBracket", 220: "Backslash", 221: "CloseBracket", 222: "Quote",
-             # the keys Windows keeps (WINDOWS_KEYS, D-205): named, so a log says "VolumeUp", not "vk175" (B-W43)
-             166: "BrowserBack", 167: "BrowserForward", 168: "BrowserRefresh", 169: "BrowserStop", 170: "BrowserSearch",
-             171: "BrowserFavorites", 172: "BrowserHome", 173: "VolumeMute", 174: "VolumeDown", 175: "VolumeUp", 176: "MediaNext",
-             177: "MediaPrevious", 178: "MediaStop", 179: "MediaPlayPause", 180: "LaunchMail", 181: "LaunchMedia", 182: "LaunchApp1",
-             183: "LaunchApp2"}
-
-
-def key_name(vk: int) -> str:
-    if 48 <= vk <= 57 or 65 <= vk <= 90:
-        return chr(vk)
-    if 96 <= vk <= 105:
-        return "Numpad%d" % (vk - 96)
-    if 112 <= vk <= 135:
-        return "F%d" % (vk - 111)
-    return KEY_NAMES.get(vk, "vk%d" % vk)
 
 
 def log_key(vk: int, lparam: int) -> None:

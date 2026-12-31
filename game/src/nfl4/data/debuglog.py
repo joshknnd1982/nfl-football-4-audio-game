@@ -25,6 +25,7 @@ import faulthandler
 import getpass
 import logging
 import os
+import platform
 import queue
 import re
 import secrets
@@ -130,6 +131,8 @@ def one_line(text: str) -> str:
 
 def _short_profile_name() -> str:
     """The 8.3 short form of the profile folder's name (JOSHKE~1): TEMP and other paths often hold it instead of the long name."""
+    if os.name != "nt":
+        return ""
     try:
         import ctypes
         profile = os.environ.get("USERPROFILE", "")
@@ -163,7 +166,7 @@ def _patterns():
     """(account name pattern, computer name pattern) for the names found now; rebuilt only when they change."""
     global _name_pattern_cache, _computer
     names = _account_names()
-    computer = (os.environ.get("COMPUTERNAME") or "").strip()
+    computer = (os.environ.get("COMPUTERNAME") or ("" if os.name == "nt" else platform.node())).strip()
     _computer = computer.lower()
     key = (tuple(names), computer)
     if _name_pattern_cache[0] != key:

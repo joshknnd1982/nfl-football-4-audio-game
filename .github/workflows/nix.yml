@@ -1,0 +1,151 @@
+# Builds this repository's Nix package the way Sona Linux does: with the same
+# nixpkgs commit, in Nix's sandbox (no internet during the build).
+name: Nix package
+
+on:
+  push:
+    branches: [sona-linux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The nixpkgs commit in github.com/sona-linux/Sona, flake.lock.
+  NIXPKGS_REV: d4f25a3e562008648d45bcf2d70bcc7422cad84e
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            sandbox = true
+      - name: Build
+        run: |
+          nix build -L --impure --out-link result --expr '
+            let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") {
+                  config.allowUnfree = true; };
+            in pkgs.callPackage ./package.nix { }'
+          find -L result -maxdepth 4 | head -60
+          test "$(ls result/share/nfl-football-4/assets/sounds/*.wav | wc -l)" = 26
+      - name: Export the package and everything it needs
+        run: |
+          mkdir -p dist
+          name=$(basename "$(readlink -f result)" | cut -d- -f2-)
+          nix-store --export $(nix-store -qR ./result) | xz -T0 -6 > "dist/$name-x86_64-linux.nix-closure.xz"
+          readlink -f result > "dist/$name-x86_64-linux.store-path.txt"
+          ls -l dist
+          nix path-info -rsh ./result | sort -k2 -h | tail -25
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nix-package
+          path: dist
+          compression-level: 0
+
+  # The package without Jim Kitchen's original sound files (SOUNDS_NOTICE.txt).
+  # It is only built and checked here; nothing of it is kept.
+  own-sounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            sandbox = true
+      - name: Build with sounds of the game's own
+        run: |
+          nix build -L --impure --out-link result --expr '
+            let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") {
+                  config.allowUnfree = true; };
+            in pkgs.callPackage ./package.nix { withOriginalSounds = false; }'
+          test ! -e result/share/nfl-football-4/assets/sounds
+          test "$(ls result/share/nfl-football-4/assets/sounds_free/*.wav | wc -l)" = 26
+      - name: The licenses say what is inside
+        run: |
+          for original in false true; do
+            nix eval --impure --json --expr '
+              let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") { };
+                  p = pkgs.callPackage ./package.nix { withOriginalSounds = '$original'; };
+              in { free = pkgs.lib.all (l: l.free) p.meta.license; licenses = map (l: l.spdxId or l.shortName) p.meta.license; }'
+            echo
+          done | tee licenses
+          grep -q '"free":true.*"MIT"' licenses && grep -q '"free":false' licenses
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Part ${{ matrix.part }} of 6 of the test suite
+        env:
+          NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz
+        run: nix-shell linux/ci/shell.nix --run 'python linux/ci/run_tests.py ${{ matrix.part }} 6 4'
+
+  # The installed game on a desktop without a screen: its window, its speech
+  # through Speech Dispatcher, and plays by keyboard.
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/d4f25a3e562008648d45bcf2d70bcc7422cad84e.tar.gz
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Build
+        run: nix-build -E 'with import <nixpkgs> { config.allowUnfree = true; }; callPackage ./package.nix { }' -o result
+      - name: Play
+        timeout-minutes: 15
+        run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/play.py result/bin/nfl-football-4'
+      - name: The speech, with a real Speech Dispatcher
+        timeout-minutes: 15
+        if: ${{ !cancelled() }}
+        run: nix-shell linux/ci/shell.nix --run 'python linux/ci/speech_check.py'
+      - name: The keys, with the Orca screen reader running
+        timeout-minutes: 15
+        if: ${{ !cancelled() }}
+        run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/screen_reader.py orca result/bin/nfl-football-4 orca'
+
+  # The game beside Sona's own screen reader and default voice, as Sona's flake
+  # builds them. Sona's store of ready-built parts saves compiling Linda.
+  sona:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/d4f25a3e562008648d45bcf2d70bcc7422cad84e.tar.gz
+      SONA: github:sona-linux/Sona/15b0681236f2b74aef19e210e7ec4a5a075bd0dc
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://sonalinux.com/sona-cache
+            extra-trusted-public-keys = sona-cache-1:WsRLh2UQXZ6KZ7vphtecs3kJhcG93ymTOcyFo9JTdq0=
+      - name: Build the game, Linda and OpenEVV's Speech Dispatcher module
+        run: |
+          nix-build -E 'with import <nixpkgs> { config.allowUnfree = true; }; callPackage ./package.nix { }' -o result
+          nix build -L --no-write-lock-file "$SONA#openevv-speechd" -o openevv
+          nix build -L --no-write-lock-file "$SONA#linda" -o linda
+          linda/bin/linda --help | head -5
+      - name: The keys, with the Linda screen reader running
+        timeout-minutes: 15
+        run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/screen_reader.py linda result/bin/nfl-football-4 "$PWD/linda/bin/linda"'
+      - name: The speech, with OpenEVV
+        timeout-minutes: 15
+        if: ${{ !cancelled() }}
+        run: >-
+          nix-shell linux/ci/shell.nix --run 'python linux/ci/speech_check.py
+          "$PWD/openevv/libexec/speech-dispatcher-modules/sd_openevv" "$PWD/openevv/etc/speech-dispatcher/modules/openevv.conf"'

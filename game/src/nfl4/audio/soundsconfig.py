@@ -16,6 +16,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from ..data import paths
 from ..data.healing import read_player_text, save_damaged_copy, write_text_atomic
 from .ids import EVENT_NAMES, FOOT_COUNT, canonical_id, is_known
 
@@ -171,8 +172,7 @@ def load_or_heal(sounds_dir: str) -> tuple[SoundsConfig, list[str]]:
 
 
 UNWRITABLE_NOTICE = ("sounds.txt could not be written, so the game uses the original sound settings. "
-                     "It belongs in the sounds folder inside the NFL Football 4 folder of Kitchensinc Revival "
-                     "in your AppData Roaming folder.")
+                     f"It belongs in the sounds folder inside {paths.SPOKEN_DATA_FOLDER}.")
 IN_USE_NOTICE = "sounds.txt is in use by another program, so the game uses the original sound settings this time."
 
 

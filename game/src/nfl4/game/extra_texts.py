@@ -55,13 +55,16 @@ CHOOSE_VOICES_ITEM = "Choose the five voices, the same as F12."
 VOICES_DONE = "Back from the voices."
 
 ABOUT_TITLE = "About NFL Football 4"
+ORIGINAL_SOUNDS_LINE = "It plays his original sound files."
+# a package that leaves his files out (audio/freesounds.py) says so
+FREE_SOUNDS_LINE = "The sounds are this project's own, made by its code; his original sound files are not in this package."
 ABOUT_LINES = (
     f"NFL Football 4 by Josh Kennedy, inspired by Jim Kitchen. Version {VERSION}. "
     "A game loosely inspired by Jim Kitchen's N. F. L. football version 4.",
     "This is inspired by Jim Kitchen. Jim Kitchen was blind from birth. "
     "He made his games free for the blind community. He died in 2015.",
     "This game is new code, written from a description of how his program behaves. "
-    "It plays his original sound files.",
+    + ORIGINAL_SOUNDS_LINE,
     # nfl4 only (rule 0.13, NFL_EXTRA_FEATURES NX-R6, SX.9): the added rules and the franchise, and the trademark notice. The notice is the
     # only text of the game that names Madden or Electronic Arts (tests/test_sx9_about.py)
     "Added to the original game: the N. F. L. rules, with a real clock and time outs, penalties you may accept or decline, "
@@ -110,6 +113,11 @@ def pitch_label(pitch: int, original: bool) -> str:
     return f"Speech pitch: {pitch}{', original' if original else ''}."
 
 
+def one_output_label(engine: str) -> str:
+    """Linux: the speech menu's first item, where there is no other output to choose (speech/speechd_backend.py)."""
+    return f"Speech output: {engine}, the speech system of this computer. There is no other to choose."
+
+
 def output_label(mode: str, nvda_running: bool, original: bool, jaws_running: bool = False) -> str:
     text = f"Speech output: {OUTPUT_NAMES.get(mode, mode)}{', original' if original else ''}."
     if mode == "nvda" and not nvda_running:
@@ -156,6 +164,8 @@ def problem_report_failed(why: str) -> str:
 
 RESTORE_SPEECH = "Restore the original speech settings."
 SETTINGS_FOLDER_ITEM = "Open the folder with the settings file."
+DATA_FOLDER_ITEM = "Open the folder with your saved games, sounds and names."      # Linux, where it is not the settings file's folder
+DATA_FOLDER_OPENING = "Opening the folder."
 SETTINGS_FOLDER_OPENING = "Opening the folder. The file is settings.txt."
 SETTINGS_FOLDER_FAILED = "The settings folder could not be opened. Its place is in the readme."
 SPEECH_RESTORED = "The original speech settings are back."
@@ -246,7 +256,7 @@ def pool_name(label: str, base: str, original: int, added: int, next_number: int
 
 
 def pool_played(position: int, count: int, source: str) -> str:
-    kind = "your file" if source == "player" else "original"
+    kind = {"player": "your file", "free": "the game's own"}.get(source, "original")
     return f"Sound {position} of {count}, {kind}."
 
 

@@ -3,7 +3,8 @@ Kitchen.
 
 The build leaves Python's ssl module and its OpenSSL libraries out (playbook 8.1's size budget: about 6 MB), so the game cannot use urllib for HTTPS.
 WinHTTP is part of every Windows the game runs on; it uses the system's certificates and its proxy settings, and costs no byte of the build. This
-module is the portability seam for the network (playbook 7.2): another platform gives `fetch` its own body.
+module is the portability seam for the network (playbook 7.2): another platform gives `fetch` its own body. On Linux, where the system's Python has
+its ssl module, that is `_fetch_urllib`, with the same answers and the same kinds of error.
 
 `fetch(url)` returns (the HTTP status, the body) or raises `WebError` with a kind the caller can say in one sentence:
 
@@ -17,6 +18,7 @@ Nothing here runs by itself: the game calls it only from the menu item the playe
 from __future__ import annotations
 
 import ctypes
+import errno
 import logging
 import sys
 from urllib.parse import urlsplit
@@ -29,6 +31,7 @@ FLAG_SECURE = 0x00800000
 QUERY_STATUS_CODE, QUERY_FLAG_NUMBER = 19, 0x20000000
 OFFLINE_ERRORS = {12007, 12029, 12030, 12031, 12005, 12017}      # name not resolved, cannot connect, connection error or reset, invalid URL, aborted
 TIMEOUT_ERRORS = {12002}
+OFFLINE_ERRNOS = {errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ENETDOWN, errno.EADDRNOTAVAIL}      # Linux: no network
 
 
 class WebError(Exception):
@@ -68,11 +71,50 @@ def _error(what: str) -> WebError:
     return WebError(kind, "%s failed with WinHTTP error %d" % (what, code))
 
 
+def _fetch_urllib(url: str, timeout: float, max_bytes: int) -> tuple:
+    """The Linux body of `fetch`: the system's certificates and proxy settings, redirects to https addresses only."""
+    import socket
+    import urllib.error
+    import urllib.request
+
+    class HttpsOnly(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, request, answer, code, message, headers, new_url):
+            if urlsplit(new_url).scheme != "https":
+                raise WebError("failed", "redirected to an address that is not https")
+            return super().redirect_request(request, answer, code, message, headers, new_url)
+
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        try:
+            answer = urllib.request.build_opener(HttpsOnly).open(request, timeout=timeout)
+        except urllib.error.HTTPError as exc:               # an answer with an error status (404) is an answer
+            answer = exc
+        with answer:
+            body = answer.read(max_bytes + 1)
+            status = int(answer.status)
+    except WebError:
+        raise
+    except Exception as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, TimeoutError):
+            kind = "timeout"
+        elif isinstance(reason, (socket.gaierror, ConnectionError)) or getattr(reason, "errno", None) in OFFLINE_ERRNOS:
+            kind = "offline"
+        else:
+            kind = "failed"
+        raise WebError(kind, "%s: %s" % (type(reason).__name__, reason)) from exc
+    if len(body) > max_bytes:
+        raise WebError("too_large", "more than %d bytes" % max_bytes)
+    return status, body
+
+
 def fetch(url: str, timeout: float = 15.0, max_bytes: int = 2_000_000) -> tuple:
     """GET `url` (https only): (status, body). Raises WebError. Every handle is closed before it returns."""
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname:
         raise WebError("failed", "only an https address can be fetched")
+    if sys.platform != "win32":
+        return _fetch_urllib(url, timeout, max_bytes)
     path = parts.path or "/"
     if parts.query:
         path += "?" + parts.query

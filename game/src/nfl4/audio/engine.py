@@ -46,6 +46,8 @@ class SystemBeeper:
     """The Windows default sound, MessageBeep(MB_OK = 0): what VB's Beep did (SOUND_DESIGN 2, fixesforgames B-A11)."""
 
     def beep(self) -> bool:
+        if os.name != "nt":
+            return False                       # Linux has no such sound; the exit beep's generated blip plays instead
         try:
             import winsound
             winsound.MessageBeep(0)

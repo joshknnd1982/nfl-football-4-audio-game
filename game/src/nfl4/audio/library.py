@@ -2,7 +2,8 @@
 
 Resolution chain (playbook 7.7, SOUND_DESIGN 6), first that loads wins:
   1. the player's file for the ID (sounds folder in per-user data; sounds.txt may name another file)
-  2. the original wav that ships with the game (assets/sounds, D-001)
+  2. the original wav that ships with the game (assets/sounds, D-001); a package without those files has the project's own
+     sounds of the same names in assets/sounds_free instead (audio/freesounds.py)
   3. a generated sound (only beep_exit has one; its full chain is in engine.Audio.beep_exit)
   4. silence, with a log line
 A file that is damaged, empty or very long is skipped, logged once, and the next choice is used. The first time per
@@ -28,6 +29,7 @@ from .wavdata import DECODER_EXTENSIONS, Sampled, SoundLoadError, load_sound_fil
 
 log = logging.getLogger("nfl4.audio")
 
+FREE_FOLDER = "sounds_free"    # beside assets/sounds; only in a package that leaves the original files out
 _MAX_DECODED = 200   # decoded files kept between refreshes (the shipped set is 26)
 
 # The original's own sentence for this case, never used by the original (string 2568, no reference in the exe,
@@ -42,7 +44,7 @@ class Pick:
     """What a request for one sound resolved to."""
     sound_id: str
     sound: Sampled | None     # None: nothing playable
-    source: str               # "player", "original", "generated", "off" or "none"
+    source: str               # "player", "original", "free", "generated", "off" or "none"
     path: str | None = None
     volume: float = 1.0       # trim from sounds.txt, linear
 
@@ -55,10 +57,12 @@ class Pick:
 class SoundLibrary:
     def __init__(self, shipped_dir: str | None = None, player_dir: str | None = None):
         self.shipped_dir = shipped_dir or shipped_sounds_dir()
+        self.free_dir = os.path.join(os.path.dirname(self.shipped_dir), FREE_FOLDER)
         self.player_dir = player_dir or player_sounds_dir()
         self._lock = threading.RLock()
         self._config = SoundsConfig()
         self._shipped: dict[str, str] = {}
+        self._free: dict[str, str] = {}
         self._player: dict[str, str] = {}
         self._picks: dict[str, Pick] = {}
         self._decoded: dict[tuple, Sampled] = {}
@@ -83,6 +87,7 @@ class SoundLibrary:
             # damage reports stay (they belong to one file state); the rest is recomputed
             self._reported = {k: v for k, v in self._reported.items() if k[0] == "bad"}
             self._shipped = _listing(self.shipped_dir)
+            self._free = _listing(self.free_dir)
             self._player = _listing(self.player_dir)
             self._picks.clear()
             self._file_picks.clear()
@@ -100,6 +105,16 @@ class SoundLibrary:
         """Plain reasons for everything found wrong so far (sounds.txt lines, unusable files)."""
         with self._lock:
             return list(self._config.problems) + list(self._reported.values())
+
+    @property
+    def free_sounds(self) -> bool:
+        """True when this copy of the game has the project's own sounds and not Jim Kitchen's files."""
+        with self._lock:
+            return bool(self._free) and not any(name.startswith("foot") for name in self._shipped)
+
+    @property
+    def shipped_source(self) -> str:
+        return "free" if self.free_sounds else "original"
 
     def check_all(self) -> list[str]:
         """Resolve every sound once (start-up and the sounds menu's check command) and return the problems."""
@@ -211,6 +226,9 @@ class SoundLibrary:
             real = self._shipped.get(f"foot{number}.wav")
             if real:
                 found.append(("original", os.path.join(self.shipped_dir, real)))
+            real = self._free.get(f"foot{number}.wav")
+            if real:
+                found.append(("free", os.path.join(self.free_dir, real)))
         return found
 
     def _resolve(self, key: str) -> Pick:

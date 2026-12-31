@@ -247,7 +247,7 @@ def test_exit_beep_switched_off_is_silent_and_skips_the_system_sound(rig):
 
 
 def test_system_beeper_calls_messagebeep_zero(monkeypatch):
-    import winsound
+    winsound = pytest.importorskip("winsound")
     seen = []
     monkeypatch.setattr(winsound, "MessageBeep", lambda kind=0: seen.append(kind))
     assert engine.SystemBeeper().beep() is True and seen == [0]

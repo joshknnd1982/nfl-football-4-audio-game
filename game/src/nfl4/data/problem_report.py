@@ -45,9 +45,26 @@ New issue, describe in a few words what happened and what you pressed, and attac
 """
 
 
+if os.name != "nt":
+    README = README.replace("made: Windows, speech", "made: the system, speech").replace("Windows account names", "Account names").replace("\\ ", "/ ")
+
+
+def xdg_desktop() -> str:
+    """Linux: the desktop folder under the name the player's language gives it; "" where the desktop's settings do not say."""
+    if os.name == "nt":
+        return ""
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    try:
+        with open(os.path.join(config, "user-dirs.dirs"), encoding="utf-8") as handle:
+            found = re.search(r'^XDG_DESKTOP_DIR="([^"]+)"', handle.read(), re.MULTILINE)
+    except OSError:
+        return ""
+    return found.group(1).replace("$HOME", os.path.expanduser("~")) if found else ""
+
+
 def desktop_folder() -> str:
     for candidate in (lambda: sysreport.known_folder(sysreport.DESKTOP_ID), lambda: sysreport.known_folder(sysreport.DOCUMENTS_ID),
-                      lambda: os.path.join(os.path.expanduser("~"), "Desktop"), lambda: os.path.join(paths.user_data_dir(), "reports")):
+                      xdg_desktop, lambda: os.path.join(os.path.expanduser("~"), "Desktop"), lambda: os.path.join(paths.user_data_dir(), "reports")):
         try:
             folder = candidate()
             if folder and (os.path.isdir(folder) or folder.endswith("reports")):
@@ -173,7 +190,7 @@ def _write_zip(target: str, include_saves: bool, system_kwargs: dict | None, cus
                     add("crash-log.txt", _text(crash))
                 except OSError as exc:
                     log.warning("crash log not added: %s", exc)
-        settings = os.path.join(paths.user_data_dir(), SETTINGS_FILE)
+        settings = os.path.join(paths.settings_dir(), SETTINGS_FILE)
         if os.path.isfile(settings):
             try:
                 add("settings.txt", _text(settings))
@@ -222,7 +239,7 @@ def run_command(argv: list[str]) -> int:
         print(text)
     except Exception as exc:
         log.debug("no console to print on: %s", exc)
-    if "--quiet" not in [a.lower() for a in argv]:
+    if "--quiet" not in [a.lower() for a in argv] and os.name == "nt":     # elsewhere the printed line is the answer
         try:
             import ctypes
             ctypes.windll.user32.MessageBoxW(None, text, "NFL Football 4 problem report", 0)

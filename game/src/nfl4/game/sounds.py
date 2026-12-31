@@ -319,10 +319,11 @@ class GameSounds:
             self.keys.dy(TACKLE_WAIT - at)
 
     def _shipped(self, sound_id: str) -> bool:
-        """True when the sound plays the original's wav that ships with the game (not a file of the player's, not silence)."""
+        """True when the sound plays the original's wav that ships with the game, or the game's own made in its place with the same whistle at the
+        same moment (audio/freesounds.py); not a file of the player's, not silence."""
         library = getattr(self.audio, "library", None)
         try:
-            return library is not None and library.pick(sound_id).source == "original"
+            return library is not None and library.pick(sound_id).source in ("original", "free")
         except Exception as exc:
             log.debug("the source of %s could not be read: %s", sound_id, exc)
             return False

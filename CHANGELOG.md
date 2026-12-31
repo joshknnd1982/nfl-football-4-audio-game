@@ -19,6 +19,12 @@ The installer's first page no longer calls this a test build: it says version 1.
 
 **How to test:** run the installer `nfl4-setup-1.1.0.exe` over 1.0.0 or a test build: its first page says "version 1.1.0, a full release", and your settings, saved games and franchise are still there after it. In the game press F9, then Up once (the menu goes around to its last item, About), then Enter: you hear "Version 1.1.0."
 
+### The game also runs on Linux (from the source, after the 1.1.0 installers)
+The source can now be built and played on Linux, first of all on Sona Linux, the desktop for blind people with the Linda screen reader. The game speaks through Speech Dispatcher, and F12 gives every speaker one of its voices. Its settings, saved games and logs are in the usual Linux folders of your home. It has all the sounds of the Windows version. Nothing changes on Windows. All of it is in [linux/README.md](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/linux/README.md).
+
+**How to test:** on Linux with Nix, build the package as linux/README.md says and start NFL Football 4 with your screen reader running. Linda says the window's title (Orca says nothing there), then the game speaks its welcome. Choose voices with F12, play a few plays, and close it with Escape and the questions after it, or by closing the window. On Windows, nothing should be different.
+**Tell us:** a key that does not reach the game while Linda or Orca runs, a speaker whose voice is not the one you chose, or a sound that does not fit its event.
+
 ## 1.0.9 (2026-12-08, test build)
 
 Built from a tester's report on GitHub issue 23: T pressed during a play calls your time out as soon as the play ends again, in every quarter. Also a crash found while checking the franchise: a trade in the middle of a week no longer stops the game. Everything of 1.0.8 and earlier below is in it.

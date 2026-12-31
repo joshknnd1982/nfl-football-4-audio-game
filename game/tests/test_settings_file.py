@@ -60,7 +60,7 @@ def test_changed_values_round_trip_with_a_voice_note_per_chosen_voice():
 def test_header_carries_the_format_version_and_plain_word_notes():
     text = render(Settings.defaults())
     assert text.startswith(f"# NFL Football 4 settings, format {FORMAT_VERSION}.")
-    assert "original" in text and "Notepad" in text and "F12" in text and "F11" in text
+    assert "original" in text and ("Notepad" if os.name == "nt" else "Speech Dispatcher") in text and "F12" in text and "F11" in text
 
 
 def test_every_value_is_checked_and_a_bad_one_keeps_the_original():
@@ -118,6 +118,7 @@ def test_a_setting_given_twice_uses_the_last_and_reports_it():
 
 # ----- the store -----
 
+@pytest.mark.skipif(os.name != "nt", reason="the folders of Windows; test_linux_folders.py has those of Linux")
 def test_the_data_folder_is_the_games_own_folder_in_appdata(monkeypatch):
     monkeypatch.delenv("NFL4_DATA_DIR", raising=False)
     monkeypatch.setenv("APPDATA", r"C:\Users\someone\AppData\Roaming")
@@ -194,7 +195,10 @@ def test_unwritable_folder_runs_from_memory_and_says_so_once(tmp_path):
     settings.speech.volumes[ANNOUNCER] = 10
     assert store.save() is False and store.save() is False
     assert store.take_notices() == []                       # once per run
-    assert "Roaming" in UNWRITABLE_NOTICE and "Kitchensinc Revival" in UNWRITABLE_NOTICE
+    if os.name == "nt":
+        assert "Roaming" in UNWRITABLE_NOTICE and "Kitchensinc Revival" in UNWRITABLE_NOTICE
+    else:
+        assert "dot config" in UNWRITABLE_NOTICE
     assert "NFL Football 4" in UNWRITABLE_NOTICE
 
 

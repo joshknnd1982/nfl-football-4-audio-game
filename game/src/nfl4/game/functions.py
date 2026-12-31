@@ -122,7 +122,10 @@ class Functions:
         return enter
 
     def about(self) -> None:
-        TextPages(self.speech, self.keys, words.ABOUT_TITLE, words.ABOUT_LINES).run()
+        lines = words.ABOUT_LINES
+        if getattr(getattr(self.audio, "library", None), "free_sounds", False):
+            lines = tuple(line.replace(words.ORIGINAL_SOUNDS_LINE, words.FREE_SOUNDS_LINE) for line in lines)
+        TextPages(self.speech, self.keys, words.ABOUT_TITLE, lines).run()
 
     @staticmethod
     def rules_item() -> str:
@@ -216,6 +219,9 @@ class Functions:
             folder = self.settings_dir or paths.user_data_dir()
             return words.SETTINGS_FOLDER_OPENING if self.open_folder(folder) else words.SETTINGS_FOLDER_FAILED
 
+        def open_data_folder() -> str:
+            return words.DATA_FOLDER_OPENING if self.open_folder(paths.user_data_dir()) else words.SETTINGS_FOLDER_FAILED
+
         game_settings = options.settings.game
 
         def change_log(step: int) -> None:
@@ -243,6 +249,11 @@ class Functions:
             Item(lambda: words.debug_log_label(game_settings.debug_log), enter=reset_log, change=change_log),
             Item(lambda: words.PROBLEM_REPORT_ITEM, enter=self._enter(self.problem_report_menu)),
         ]
+        if self.settings_dir == paths.settings_dir() != paths.user_data_dir():          # Linux: two folders (data/paths.py)
+            at = next(n for n, item in enumerate(items) if item.enter is open_settings_folder)
+            items.insert(at + 1, Item(lambda: words.DATA_FOLDER_ITEM, enter=open_data_folder))
+        if getattr(self.speech, "one_output", False):                 # Linux: nothing to choose, so the item only tells what speaks
+            items[0] = Item(lambda: words.one_output_label(self.speech.sapi.name))
         SpokenMenu(self.speech, self.keys, words.SETTINGS_TITLE, items, help_text=words.SETTINGS_HELP).run()
 
     # ----- the problem report (owner rule 0.15, playbook 7.11) -----
@@ -497,7 +508,7 @@ class Functions:
             turn[pool_name] += 1
             member = members[position]
             audio.play_member(EXTRA_SLOT, member, self.options.wavol)
-            return words.pool_played(position + 1, len(members), "player" if member.added else "original")
+            return words.pool_played(position + 1, len(members), "player" if member.added else getattr(self.audio.library, "shipped_source", "original"))
 
         try:
             ListPicker(self.speech, self.keys, words.POOLS_TITLE, len(POOL_ORDER), name, on_enter=play,

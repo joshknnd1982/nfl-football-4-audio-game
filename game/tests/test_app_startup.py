@@ -14,7 +14,7 @@ import pytest
 import nfl4.app as app
 from nfl4.game import extra_texts
 import nfl4.audio.engine as audio_engine
-import nfl4.ui.window as window_module
+from thewindow import window_module
 from nfl4.audio.engine import NO_SOUND_NOTICE
 from nfl4.audio.library import SOUND_FILE_NOTICE
 from nfl4.audio.output import OutputError

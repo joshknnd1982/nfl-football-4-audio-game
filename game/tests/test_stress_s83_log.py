@@ -17,7 +17,7 @@ import zipfile
 import pytest
 
 import nfl4.app as app
-import nfl4.ui.window as window_module
+from thewindow import window_module
 from nfl4.data import debuglog, problem_report
 from nfl4.game import texts
 from test_app_startup import Made, closing_after

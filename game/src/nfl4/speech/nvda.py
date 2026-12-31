@@ -72,7 +72,7 @@ class NvdaBackend(SpeechBackend):
     name = "NVDA"
     takes_lift = True         # XV (D-198): a radio call's excitement as SSML prosody (speech/lift.py); plain speakText ignores it
 
-    def __init__(self, path: str | None = None, loader=ctypes.WinDLL, clock=time.monotonic):
+    def __init__(self, path: str | None = None, loader=getattr(ctypes, "WinDLL", None), clock=time.monotonic):
         self._path = path or dll_path()
         self._loader = loader
         self._clock = clock

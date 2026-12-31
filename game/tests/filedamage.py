@@ -62,9 +62,16 @@ def read_only(path):
 
 @contextlib.contextmanager
 def holding(path):
-    """Another program has the file open without sharing it: a real sharing violation (Windows only)."""
+    """Another program has the file open without sharing it: a real sharing violation. Linux has none; there the file is one the player may
+    not read or write, which the game treats the same way (healing.FileInUse)."""
     if sys.platform != "win32":
-        yield
+        before = os.stat(path).st_mode
+        os.chmod(path, 0)
+        try:
+            yield
+        finally:
+            if os.path.exists(path):                 # Linux lets a program delete such a file
+                os.chmod(path, before)
         return
     import ctypes
     from ctypes import wintypes

@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import statistics
+import sys
 import threading
 import time
 import zipfile
@@ -145,7 +146,11 @@ def test_the_startup_report_has_every_item_with_a_value_or_n_a_and_its_reason(tm
 
 def test_a_probe_that_fails_says_n_a_with_the_reason_and_the_report_goes_on(monkeypatch):
     monkeypatch.setattr(sysreport, "memory_mb", lambda: (_ for _ in ()).throw(OSError("no memory call")))
-    items = dict(sysreport.windows_section())
+    if sys.platform != "win32":
+        import builtins
+        real = open
+        monkeypatch.setattr(builtins, "open", lambda name, *a, **k: real("/no memory call" if name == "/proc/meminfo" else name, *a, **k))
+    items = dict(sysreport.windows_section() if sys.platform == "win32" else sysreport.linux_section())
     assert items["memory_mb"].startswith("n/a (") and "no memory call" in items["memory_mb"] and items["cpu_count"]
 
 
@@ -247,8 +252,16 @@ def test_a_word_that_is_also_the_account_name_is_left_alone_outside_a_path(tmp_p
     assert "Josh Kennedy's" in text and "C:\\Users\\<user>\\x" in text.replace("C:\\\\Users\\\\<user>\\\\x", "C:\\Users\\<user>\\x")
 
 
-def test_what_the_player_types_is_written_as_its_length_only_and_no_key_while_typing(tmp_path):
-    from nfl4.ui.window import log_key
+def test_what_the_player_types_is_written_as_its_length_only_and_no_key_while_typing(tmp_path, monkeypatch):
+    if sys.platform == "win32":
+        from nfl4.ui.window import log_key
+    else:
+        from nfl4.ui import sdl_window
+        monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+        window = sdl_window.GameWindow(lambda code: None, lambda: None)
+
+        def log_key(code, _lparam):
+            window._log_key(code, 0)
     path = begin(tmp_path)
     with debuglog.context("typing: Enter the name of your coach"):
         log_key(0x5A, 0)                                                       # the letter Z

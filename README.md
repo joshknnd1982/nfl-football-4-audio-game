@@ -54,6 +54,10 @@ In a Command Prompt or PowerShell:
 
 The game opens a small window that receives the keys, and speaks its welcome.
 
+## Linux
+
+The game also runs on Linux, made for Sona Linux and its Linda screen reader: it speaks through Speech Dispatcher, with a voice of your choice for each speaker, and `package.nix` builds it with Nix. It has all the sounds of the Windows version. [linux/README.md](linux/README.md) has everything about it.
+
 ## Changing the speech, the volume and the sounds
 
 - F9 opens the added functions: the speech settings (engine, voice, rate, pitch, volume), the sounds, the names and the commentary, the rules, the Franchise and the about text.

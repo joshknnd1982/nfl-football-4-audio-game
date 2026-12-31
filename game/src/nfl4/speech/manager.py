@@ -32,6 +32,8 @@ MODE_NAMES = {"sapi": "SAPI 5 voice only", "nvda": "NVDA only", "jaws": "JAWS on
 
 
 class SpeechManager:
+    one_output = False      # True on Linux: Speech Dispatcher is the only engine, so the speech menu has no output to choose
+
     def __init__(self, sapi: SpeechBackend | None, nvda: SpeechBackend | None, mode: str = "sapi",
                  jaws: SpeechBackend | None = None):
         self.sapi = sapi
