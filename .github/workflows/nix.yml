@@ -91,3 +91,18 @@ jobs:
         env:
           NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz
         run: nix-shell linux/ci/shell.nix --run 'python linux/ci/run_tests.py ${{ matrix.part }} 6 4'
+
+  # The installed game on a desktop without a screen: its window, its speech
+  # through Speech Dispatcher, and plays by keyboard.
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/d4f25a3e562008648d45bcf2d70bcc7422cad84e.tar.gz
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Build
+        run: nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }' -o result
+      - name: Play
+        run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/play.py result/bin/nfl-football-4'

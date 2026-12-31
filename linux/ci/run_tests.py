@@ -31,11 +31,13 @@ def main(part: int, parts: int, processes: int) -> int:
     groups = [group for group in share(mine, weight, processes) if group]
     print("part %d of %d: %d of %d test files in %d processes" % (part, parts, len(mine), len(files), len(groups)), flush=True)
     began, running = time.time(), []
+    # no window and no sound: SDL's dummy drivers (the names of SDL 2 and of SDL 3)
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_VIDEO_DRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
     for number, group in enumerate(groups):
         log = open("tests-%d-%d.txt" % (part, number), "w+", encoding="utf-8")
         command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--timeout", "900", "-rfEs", "--continue-on-collection-errors",
                    *("tests/" + name for name in sorted(group))]
-        running.append((subprocess.Popen(command, cwd=GAME, stdout=log, stderr=subprocess.STDOUT), log))
+        running.append((subprocess.Popen(command, cwd=GAME, env=env, stdout=log, stderr=subprocess.STDOUT), log))
     bad, total = 0, {}
     for process, log in running:
         code = process.wait()

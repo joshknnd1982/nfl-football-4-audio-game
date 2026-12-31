@@ -9,6 +9,7 @@ read_player_text, which says in its exception kinds what is wrong with the file.
 from __future__ import annotations
 
 import codecs
+import errno
 import logging
 import os
 import re
@@ -72,6 +73,13 @@ def read_player_text(path: str, retries: int = LOCK_RETRIES, pause: float = LOCK
     raise FileInUse(path)    # not reached; keeps the type checker calm
 
 
+def replace_file(source: str, target: str) -> None:
+    """os.replace that leaves a file the player made read-only alone: Windows refuses that by itself, Linux looks only at the folder."""
+    if os.name != "nt" and os.path.exists(target) and not os.access(target, os.W_OK):
+        raise PermissionError(errno.EACCES, "the file is read-only", target)
+    os.replace(source, target)
+
+
 def write_text_atomic(path: str, text: str) -> bool:
     """Write the file in one step so a crash never leaves half a file. False if it cannot be written."""
     tmp = path + ".tmp"
@@ -80,7 +88,7 @@ def write_text_atomic(path: str, text: str) -> bool:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(tmp, "w", encoding="utf-8", newline="\r\n") as handle:
             handle.write(text)
-        os.replace(tmp, path)
+        replace_file(tmp, path)
         debuglog.event("file", "write", path=path, chars=len(text), result="ok", ms=round((time.perf_counter() - began) * 1000, 1))
         return True
     except (OSError, UnicodeError) as exc:
@@ -135,7 +143,7 @@ def write_bytes_atomic(path: str, data: bytes) -> bool:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())          # a power loss must not leave an empty file after the rename
-        os.replace(tmp, path)
+        replace_file(tmp, path)
         debuglog.event("file", "write", path=path, bytes=len(data), result="ok", ms=round((time.perf_counter() - began) * 1000, 1))
         return True
     except OSError as exc:

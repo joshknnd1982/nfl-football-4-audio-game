@@ -16,7 +16,7 @@ import pytest
 
 import filedamage
 import nfl4.app as app
-import nfl4.ui.window as window_module
+from thewindow import window_module
 from nfl4.game import texts
 from test_app_startup import Made, a_season_in, closing_after, launch_log, write_settings
 from wavmaker import sine, write
