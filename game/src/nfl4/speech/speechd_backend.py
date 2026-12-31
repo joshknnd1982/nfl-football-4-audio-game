@@ -62,6 +62,8 @@ MODULE_NAMES = {"espeak-ng": "eSpeak NG", "espeak-ng-mbrola": "eSpeak NG with MB
 TYPE_NAMES = (("male1", "male voice 1"), ("female1", "female voice 1"), ("male2", "male voice 2"), ("female2", "female voice 2"),
               ("male3", "male voice 3"), ("female3", "female voice 3"), ("child_male", "boy's voice"), ("child_female", "girl's voice"))
 
+ACCENTS = {"us": "American English", "gb": "British English"}
+
 # Speech Dispatcher tells no gender, and the game says "He" or "She" of a speaker (roles.pronoun). The names of the voices that the usual
 # modules have: eSpeak NG's variants (its files' "gender" lines), OpenEVV and the other Eloquence voices, RHVoice, Flite, Festival, DECtalk.
 WOMEN = frozenset("""female female1 female2 female3 female4 female5 f1 f2 f3 f4 f5 child_female alicia andrea annie anika anikarobot aunty
@@ -103,13 +105,13 @@ def module_name(module: str) -> str:
 
 
 def spoken_name(name: str) -> str:
-    """How the voice menu says a voice: "English (America), Annie", "elderly-female, en-US" (OpenEVV's name is "en-US-elderly-female", and a
-    letter typed in the list looks for the start of a name), "male voice 1"."""
+    """How the voice menu says a voice: "English (America), Annie", "elderly-female, American English" (OpenEVV's name is
+    "enus-elderly-female", and a letter typed in the list looks for the start of a name), "male voice 1"."""
     if name.startswith(TYPE_MARK):
         return dict(TYPE_NAMES).get(name[len(TYPE_MARK):], name[len(TYPE_MARK):])
-    tagged = re.fullmatch(r"([a-z]{2,3}[-_][A-Z]{2})-(.+)", name)
+    tagged = re.fullmatch(r"en[-_]?(us|gb)-(.+)", name, re.IGNORECASE)
     if tagged:
-        name = "%s, %s" % (tagged.group(2), tagged.group(1))
+        name = "%s, %s" % (tagged.group(2), ACCENTS[tagged.group(1).lower()])
     return name.replace("+", ", ").replace("_", " ")
 
 

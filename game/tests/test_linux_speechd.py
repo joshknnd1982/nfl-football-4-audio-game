@@ -19,7 +19,7 @@ from nfl4.speech.roles import SIDELINE as REPORTER
 from nfl4.speech.sapi5 import RoleVoice
 
 VOICES = {
-    "openevv": [("en-US-" + kind, "en-US", kind) for kind in ("male1", "female1", "child", "male2", "male3", "female2")],
+    "openevv": [("enus-" + kind, "en-US", kind) for kind in ("male1", "female1", "child", "male2", "male3", "female2")],
     "rhvoice": [("Alan", "en-GB", None), ("SLT", "en-US", None), ("Anna", "ru", None)],
     "festival": [],
     "dummy": [("dummy", "en", None)],
@@ -175,7 +175,7 @@ def test_the_list_starts_with_the_players_own_voice_and_has_english_voices_of_ev
     assert (voices[0].voice_id, voices[0].engine) == (sd.DEFAULT_ID, "OpenEVV")
     assert [v.index for v in voices] == list(range(len(voices)))
     ids = [v.voice_id for v in voices]
-    assert "speechd:openevv/en-US-female1" in ids and "speechd:rhvoice/SLT" in ids
+    assert "speechd:openevv/enus-female1" in ids and "speechd:rhvoice/SLT" in ids
     assert not any("Anna" in i or "dummy" in i for i in ids)                     # Russian; a module that cannot speak
     assert [i for i in ids if "festival" in i] == ["speechd:festival/type:" + kind for kind, _ in sd.TYPE_NAMES]
 
@@ -183,7 +183,7 @@ def test_the_list_starts_with_the_players_own_voice_and_has_english_voices_of_ev
 def test_the_crew_gets_a_second_man_a_woman_and_a_third_man():
     """The radio crew takes the first voices nobody uses (extras/broadcast.py), and the default voice is the first man."""
     ids = [v.voice_id for v in sd.read_voices(Server().connect())]
-    assert ids[1:4] == ["speechd:openevv/en-US-male2", "speechd:openevv/en-US-female1", "speechd:openevv/en-US-male3"]
+    assert ids[1:4] == ["speechd:openevv/enus-male2", "speechd:openevv/enus-female1", "speechd:openevv/enus-male3"]
 
 
 def test_every_voice_is_listed_once_and_modules_without_names_still_have_three_to_give():
@@ -203,9 +203,9 @@ def test_a_module_that_breaks_does_not_hide_the_others():
 
 
 @pytest.mark.parametrize("name, spoken, gender", [
-    ("en-US-elderly-female", "elderly-female, en-US", "Female"), ("en-US-male2", "male2, en-US", "Male"),
+    ("enus-elderly-female", "elderly-female, American English", "Female"), ("enus-male2", "male2, American English", "Male"),
     ("English (America)+Annie", "English (America), Annie", "Female"), ("English (America)+Alex", "English (America), Alex", "Male"),
-    ("SLT", "SLT", "Female"), ("Alan", "Alan", "Male"), ("en-US-child", "child, en-US", ""), ("type:female2", "female voice 2", "Female"),
+    ("SLT", "SLT", "Female"), ("Alan", "Alan", "Male"), ("engb-child", "child, British English", ""), ("type:female2", "female voice 2", "Female"),
     ("type:child_male", "boy's voice", "Male"), ("English (Great Britain)", "English (Great Britain)", "")])
 def test_names_and_genders(name, spoken, gender):
     assert (sd.spoken_name(name), sd.gender_of(name)) == (spoken, gender)
@@ -230,13 +230,13 @@ def test_the_catalog_reads_on_its_own_connection_and_closes_it():
 
 def test_the_default_voice_is_never_touched_and_the_speakers_have_their_own(make):
     server = Server()
-    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/en-US-male2", REPORTER: "speechd:rhvoice/SLT",
+    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/enus-male2", REPORTER: "speechd:rhvoice/SLT",
                                         REFEREE: "speechd:festival/type:male3"}), default_role=ANNOUNCER)
     for role in (ANNOUNCER, ANALYST, REPORTER, REFEREE, ANNOUNCER):
         assert engine.speak("this is %s" % role, role=role)
     engine.wait_until_done()
     said = [(e["text"].split()[-1], e["module"], e["voice"], e["type"]) for e in server.said]
-    assert said == [(ANNOUNCER.split()[-1], "openevv", None, "male1"), (ANALYST.split()[-1], "openevv", "en-US-male2", None),
+    assert said == [(ANNOUNCER.split()[-1], "openevv", None, "male1"), (ANALYST.split()[-1], "openevv", "enus-male2", None),
                     (REPORTER.split()[-1], "rhvoice", "SLT", None), (REFEREE.split()[-1], "festival", None, "male3"),
                     (ANNOUNCER.split()[-1], "openevv", None, "male1")]
     assert server.said[0]["client"] is server.said[-1]["client"] is not server.said[1]["client"]
@@ -246,7 +246,7 @@ def test_the_default_voice_is_never_touched_and_the_speakers_have_their_own(make
 
 def test_no_two_texts_ever_overlap_and_their_order_is_kept(make):
     server = Server(seconds=0.002)
-    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/en-US-male2", REPORTER: "speechd:rhvoice/SLT"}), default_role=ANNOUNCER)
+    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/enus-male2", REPORTER: "speechd:rhvoice/SLT"}), default_role=ANNOUNCER)
     wanted = []
     for n in range(24):
         wanted.append("line %d" % n)
@@ -261,10 +261,10 @@ def test_a_saved_voice_that_is_gone_is_spoken_with_the_default_voice_until_one_i
     engine = make(server, roles=crew(**{ANALYST: "speechd:cepstral/Callie", REPORTER: "speechd:rhvoice/Nobody", REFEREE: "speechd:rhvoice/slt"}))
     assert engine.role_details(ANALYST).voice_id == engine.role_details(REPORTER).voice_id == sd.DEFAULT_ID
     assert engine.role_details(REFEREE).voice_id == "speechd:rhvoice/slt"                 # only the case differs
-    engine.set_role_voice(ANALYST, "speechd:openevv/en-US-male3")
+    engine.set_role_voice(ANALYST, "speechd:openevv/enus-male3")
     engine.speak("hello", role=ANALYST)
     engine.wait_until_done()
-    assert server.said[0]["voice"] == "en-US-male3"
+    assert server.said[0]["voice"] == "enus-male3"
 
 
 def test_a_settings_file_of_windows_speaks_with_the_default_voice(make):
@@ -373,14 +373,14 @@ def test_no_server_and_no_module_are_told_not_raised(make):
 
 def test_a_lost_server_is_connected_to_again(make):
     server = Server()
-    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/en-US-male2"}), default_role=ANNOUNCER)
+    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/enus-male2"}), default_role=ANNOUNCER)
     engine.speak("before", role=ANALYST)
     engine.wait_until_done()
     for client in server.clients:
         client.closed = True                         # the server was started again: the old connections are dead
     engine.speak("after", role=ANALYST)
     engine.wait_until_done()
-    assert server.texts() == ["before", "after"] and server.said[1]["voice"] == "en-US-male2"
+    assert server.texts() == ["before", "after"] and server.said[1]["voice"] == "enus-male2"
 
 
 def test_a_dead_server_never_stops_the_game_and_speech_comes_back(make):
@@ -416,7 +416,7 @@ def test_a_text_whose_end_is_never_told_does_not_hold_the_game(make, monkeypatch
 
 def test_close_ends_the_thread_and_every_connection(make):
     server = Server(seconds=1.0)
-    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/en-US-male2"}))
+    engine = make(server, roles=crew(**{ANALYST: "speechd:openevv/enus-male2"}))
     engine.speak("a long goodbye", role=ANALYST)
     while not server.said:
         time.sleep(0.005)

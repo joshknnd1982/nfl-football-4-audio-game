@@ -5,6 +5,7 @@
 The keys go through the X server (XTEST), so a key the screen reader has grabbed goes to the screen reader and not to the game, as on a real
 keyboard. The game writes every key it gets in its log.
 """
+import atexit
 import os
 import re
 import signal
@@ -53,6 +54,7 @@ else:
     reader += ["--debug-file", log]
 subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "toolkit-accessibility", "true"], env=env, check=False)
 reading = subprocess.Popen(reader, env=env, stdout=open(os.path.join(folder, "reader.txt"), "w"), stderr=subprocess.STDOUT, start_new_session=True)
+atexit.register(desk.stop, reading)
 
 
 def read(path: str) -> str:
@@ -123,7 +125,8 @@ report.check("the game spoke all the while", len(spoken) > 5, len(spoken))
 print("\n".join("%s %s" % (line["module"], desk.plain(line["text"])[:150]) for line in spoken[:40]))
 if report.bad:
     print("--- the reader's log\n" + read(log)[-6000:])
-    print("--- the game's log\n" + game.log()[-4000:])
+    print("--- speech-dispatcher\n" + speech.printed())
+    print("--- the game's log\n%s\n...\n%s" % (game.log()[:12000], game.log()[-4000:]))
 game.process.terminate()
 os.killpg(reading.pid, signal.SIGTERM)
 speech.close()

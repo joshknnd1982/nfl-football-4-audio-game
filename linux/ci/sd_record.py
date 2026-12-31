@@ -98,9 +98,8 @@ class Module:
                 self.say("203 OK SETTINGS RECEIVED")
             elif line == "AUDIO":
                 self.say("207 OK RECEIVING AUDIO SETTINGS")
-                asked = self.block()
                 # this module "plays" by itself, so the server needs no sound device
-                self.say("300-not through the server", "300 MODULE ERROR" if "audio_output_method=server" in asked else "203 OK AUDIO INITIALIZED")
+                self.say("300 MODULE ERROR" if "audio_output_method=server" in self.block() else "203 OK AUDIO INITIALIZED")
             elif line == "LOGLEVEL":
                 self.say("207 OK RECEIVING LOGLEVEL SETTINGS")
                 self.block()

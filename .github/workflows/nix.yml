@@ -105,11 +105,14 @@ jobs:
       - name: Build
         run: nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }' -o result
       - name: Play
+        timeout-minutes: 15
         run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/play.py result/bin/nfl-football-4'
       - name: The speech, with a real Speech Dispatcher
+        timeout-minutes: 15
         if: ${{ !cancelled() }}
         run: nix-shell linux/ci/shell.nix --run 'python linux/ci/speech_check.py'
       - name: The keys, with the Orca screen reader running
+        timeout-minutes: 15
         if: ${{ !cancelled() }}
         run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/screen_reader.py orca result/bin/nfl-football-4 orca'
 
@@ -135,8 +138,10 @@ jobs:
           nix build -L --no-write-lock-file "$SONA#linda" -o linda
           linda/bin/linda --help | head -5
       - name: The keys, with the Linda screen reader running
+        timeout-minutes: 15
         run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/screen_reader.py linda result/bin/nfl-football-4 "$PWD/linda/bin/linda"'
       - name: The speech, with OpenEVV
+        timeout-minutes: 15
         if: ${{ !cancelled() }}
         run: >-
           nix-shell linux/ci/shell.nix --run 'python linux/ci/speech_check.py

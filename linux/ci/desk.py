@@ -3,6 +3,7 @@ starts it, and the keyboard. This is inspired by Jim Kitchen.
 
 It runs inside an X server with a window manager and a D-Bus session (linux/ci/desktop.sh).
 """
+import atexit
 import json
 import os
 import re
@@ -15,7 +16,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 # OpenEVV's names are the ones Sona's default voice has
 VOICES = {
-    "openevv": ["en-US-%s en-US %s" % (kind, kind) for kind in
+    "openevv": ["enus-%s en-US %s" % (kind, kind) for kind in
                 ("male1", "female1", "child", "male2", "male3", "female2", "elderly-female", "elderly-male")],
     "rhvoice": ["Alan en-GB none", "BDL en-US none", "CLB en-US none", "SLT en-US none", "Anna ru none"],
 }
@@ -23,6 +24,17 @@ VOICES = {
 
 def run(*command, check=True, **more) -> str:
     return subprocess.run([str(c) for c in command], check=check, capture_output=True, text=True, timeout=30, **more).stdout.strip()
+
+
+def stop(process) -> None:
+    """End a program this test started, if it still runs."""
+    if process is not None and process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
 
 
 class Speech:
@@ -45,6 +57,7 @@ class Speech:
         with open(os.path.join(self.config, "speechd.conf"), "w") as handle:
             handle.write("\n".join(lines) + "\n")
         self.server = None
+        atexit.register(self.close)
         self.start()
 
     @property
@@ -68,9 +81,15 @@ class Speech:
         subprocess.run(["pkill", "-f", os.path.join(self.config, "modules")], check=False)
 
     def close(self) -> None:
-        if self.server.poll() is None:
-            self.server.terminate()
-            self.server.wait(10)
+        stop(self.server)
+
+    def printed(self) -> str:
+        """The server's own log."""
+        try:
+            with open(os.path.join(self.folder, "speech-dispatcher.log"), errors="replace") as handle:
+                return handle.read()[-3000:]
+        except OSError as exc:
+            return str(exc)
 
     def lines(self) -> list[dict]:
         with open(self.record, encoding="utf-8") as handle:
@@ -103,6 +122,7 @@ class Game:
         command = [os.path.abspath(command[0]), *command[1:]]              # it starts in the player's home folder
         self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=subprocess.STDOUT, cwd=self.home)
         self.window = ""
+        atexit.register(stop, self.process)
 
     def wait_for_window(self, seconds: float = 30) -> str:
         until = time.monotonic() + seconds

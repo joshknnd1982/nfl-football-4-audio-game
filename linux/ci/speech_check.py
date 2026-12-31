@@ -4,10 +4,12 @@
     python speech_check.py MODULE CONFIG      only OpenEVV, Sona's default voice: its Speech Dispatcher module
 
 First with modules that write down what they are told (sd_record.py): which voice, how fast, in which order, how a stop cuts, a server that dies.
-Then with the real eSpeak NG module, playing to nowhere: its list of voices, their genders, and that a text comes to its end.
+Then with the real eSpeak NG module, playing into a recording: its list of voices, their genders, that a text is heard to its end, and a stop.
 """
+import atexit
+import audioop
 import os
-import shutil
+import subprocess
 import sys
 import time
 
@@ -44,8 +46,8 @@ def timed(work):
 def recorded() -> None:
     """The recording modules."""
     speech = desk.Speech(desk.fresh_folder("speech"), ms_per_char=5)
-    engine, started, seconds = engine_for(speech, **{COLOR: "speechd:openevv/en-US-male2", SIDELINE: "speechd:rhvoice/SLT",
-                                                    REFEREE: "speechd:openevv/en-US-gone"})
+    engine, started, seconds = engine_for(speech, **{COLOR: "speechd:openevv/enus-male2", SIDELINE: "speechd:rhvoice/SLT",
+                                                    REFEREE: "speechd:openevv/enus-gone"})
     check("starts", started.ok, "%s, %.2f s" % (started.voice_name, seconds))
     check("the player's own rate is the original rate", started.base_rate == 5, started.base_rate)
     voices = sd.SpeechdCatalog().voices()
@@ -61,7 +63,7 @@ def recorded() -> None:
     said = [line for line in lines if line["event"] == "say"]
     got = [(line["module"], line["voice"]) for line in said[::2]]
     check("every speaker has the voice the player chose, and a voice that is gone falls back to the player's own",
-          [(m, v if v not in (None, "NULL") else "") for m, v in got] == [("openevv", ""), ("openevv", "en-US-male2"), ("rhvoice", "SLT"), ("openevv", "")], got)
+          [(m, v if v not in (None, "NULL") else "") for m, v in got] == [("openevv", ""), ("openevv", "enus-male2"), ("rhvoice", "SLT"), ("openevv", "")], got)
     check("a faster line is faster by two steps", all(b["rate"] - a["rate"] == 20 for a, b in zip(said[::2], said[1::2])), [line["rate"] for line in said])
     check("95 percent of the player's volume", {line["volume"] for line in said} == {90}, {line["volume"] for line in said})
     check("one text at a time, in order, over two modules", [line["event"] for line in lines] == ["say", "end"] * 8)
@@ -117,14 +119,22 @@ def recorded() -> None:
 
 
 def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
-    """A real module of Speech Dispatcher. Its sound goes nowhere (libao's null driver)."""
+    """A real module of Speech Dispatcher. Its sound goes to a PulseAudio output that is no device but takes as long as one, and is recorded."""
     folder = desk.fresh_folder("real-" + name)
-    os.environ["HOME"] = folder
-    with open(os.path.join(folder, ".libao"), "w") as handle:
-        handle.write("default_driver=null\n")
-    server = desk.Speech(folder, modules={}, extra='AudioOutputMethod "libao"\nAddModule "%s" "%s" "%s"\nDefaultModule %s' % (name, module, config, name))
-    if os.path.isabs(config):
-        shutil.copy(config, os.path.join(server.config, "modules"))
+    os.environ.update(HOME=folder, XDG_RUNTIME_DIR=os.path.join(folder, "run"))
+    os.makedirs(os.environ["XDG_RUNTIME_DIR"], mode=0o700)
+    pulse = subprocess.Popen(["pulseaudio", "-n", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1", "--disable-shm", "-L",
+                              "module-null-sink sink_name=nowhere rate=44100 channels=1 format=s16le", "-L", "module-native-protocol-unix"],
+                             stderr=open(os.path.join(folder, "pulse.txt"), "w"))
+    atexit.register(desk.stop, pulse)
+    until = time.monotonic() + 15
+    while subprocess.run(["pactl", "info"], capture_output=True).returncode and time.monotonic() < until:
+        time.sleep(0.2)
+    heard = os.path.join(folder, "heard.raw")
+    recorder = subprocess.Popen(["parec", "-d", "nowhere.monitor", "--format=s16le", "--rate=44100", "--channels=1", "--latency-msec=50"],
+                                stdout=open(heard, "wb"))
+    atexit.register(desk.stop, recorder)
+    server = desk.Speech(folder, modules={}, extra='AddModule "%s" "%s" "%s"\nDefaultModule %s' % (name, module, config, name))
     engine, started, seconds = engine_for(server, **{COLOR: "speechd:%s/%s" % (name, chosen)})
     if not check("starts with the real %s" % name, started.ok, "%s, %.2f s %s" % (started.voice_name, seconds, started.error)):
         server.close()
@@ -134,12 +144,32 @@ def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
     voices = catalog.voices()
     check("lists its English voices quickly", len(voices) > least and seconds < 5, "%d voices in %.2f s; %s" % (len(voices), seconds, [v.name for v in voices[:9]]))
     check("the first three are a man, a woman and a man, of America", [sd.gender_of(v.name) for v in voices[1:4]] == ["Male", "Female", "Male"]
-          and all("America" in v.voice_id or "en-US" in v.voice_id for v in voices[1:4]), [v.voice_id for v in voices[1:4]])
+          and all("America" in v.name for v in voices[1:4]), [v.voice_id for v in voices[1:4]])
     details = engine.role_details(COLOR)
     check("the chosen voice is there", details.voice_id == "speechd:%s/%s" % (name, chosen) and details.gender == "Female", details)
     for role in (COLOR, ANNOUNCER):
+        time.sleep(1)
+        at = os.path.getsize(heard)
         seconds = timed(lambda: (engine.speak("Second down and seven, on the forty yard line.", role=role), engine.wait_until_done()))
-        check("a real text comes to its end", 0.02 < seconds < 15, "%s, %.2f s" % (role, seconds))
+        time.sleep(0.5)
+        with open(heard, "rb") as handle:
+            handle.seek(at - at % 2)
+            sound = handle.read()
+        sound = sound[:len(sound) // 2 * 2]
+        loud = [n for n in range(0, len(sound) - 882, 882) if audioop.rms(sound[n:n + 882], 2) > 100]        # pieces of 10 ms
+        length = (loud[-1] - loud[0]) / 88200 if loud else 0
+        check("a real text is heard, and the game waits for its end", 1 < length < 8 and abs(seconds - length) < 0.8,
+              "%s: %.2f s of speech, %.2f s waited, level %d" % (role, length, seconds, audioop.rms(sound, 2) if sound else 0))
+    cut = timed(lambda: (engine.speak("A long sentence that the player does not want to hear to its end, because it is third down. " * 3),
+                         time.sleep(1.5), engine.stop(), engine.wait_until_done()))
+    time.sleep(0.4)
+    at = os.path.getsize(heard)
+    time.sleep(1)
+    with open(heard, "rb") as handle:
+        handle.seek(at - at % 2)
+        after = handle.read(88200 // 2 * 2)
+    check("a stop makes a real voice silent", cut < 2.5 and after and audioop.rms(after[:len(after) // 2 * 2], 2) < 100, "%.2f s, then level %d" %
+          (cut, audioop.rms(after[:len(after) // 2 * 2], 2) if after else -1))
     if name == "espeak-ng":
         genders(voices)
     engine.close()
@@ -162,7 +192,7 @@ def genders(voices) -> None:
 
 
 if sys.argv[1:]:
-    real("openevv", sys.argv[1], sys.argv[2], "en-US-female1", 7)            # Sona's default voice
+    real("openevv", sys.argv[1], sys.argv[2], "enus-female1", 7)            # Sona's default voice
 else:
     recorded()
     real("espeak-ng", "sd_espeak-ng", "espeak-ng.conf", "English (America)+Annie", 100)

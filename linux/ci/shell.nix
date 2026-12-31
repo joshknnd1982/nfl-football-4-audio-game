@@ -16,6 +16,7 @@ pkgs.mkShellNoCC {
     python
     pkgs.speechd
     pkgs.espeak-ng
+    pkgs.pulseaudio # an output that is no device, to record real voices
     pkgs.xvfb-run
     pkgs.xorg-server
     pkgs.xdotool

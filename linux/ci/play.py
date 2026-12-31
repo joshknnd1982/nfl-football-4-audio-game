@@ -22,7 +22,7 @@ QUESTIONS = re.compile(r"Choose the voice for|Voices of|which kind of season|cho
 
 
 class Player:
-    """Reads and answers like a player. `io` has new() (the texts said since the last call), quiet(seconds) and key(name)."""
+    """Reads and answers like a player. `io` has new() (the texts said since the last call), quiet(seconds), key(name) and state()."""
 
     def __init__(self, io, seconds: float = 300):
         self.io, self.said, self.at, self.last_key = io, [], 0, time.monotonic()
@@ -68,7 +68,7 @@ class Player:
             if time.monotonic() - self.last_key > 6 and self.io.quiet(5):
                 self.key("Return")
             time.sleep(0.03)
-        raise SystemExit("PROBLEM no question came; the last texts: " + self.recent()[-500:])
+        raise SystemExit("PROBLEM no question came; the last texts: %s\n%s" % (self.recent()[-500:], self.io.state()))
 
     def choose_voice(self, who: str) -> str:
         """In the list of engines for one speaker: the engine, then the voice."""
@@ -148,6 +148,11 @@ def main() -> None:
     class Desk:
         new, quiet, key = speech.new, speech.quiet, staticmethod(desk.key)
 
+        @staticmethod
+        def state() -> str:
+            """What the programs wrote, for a test that cannot go on."""
+            return "\n--- ".join(["", "speech-dispatcher\n" + speech.printed(), "the game\n" + game.printed(), "its log\n" + game.log()[-9000:]])
+
     # ----- the first start -----
     game = desk.Game(speech, sys.argv[1:], folder)
     window = game.wait_for_window()
@@ -165,6 +170,8 @@ def main() -> None:
     check("every speaker was asked for", len(chosen) == 8 and all(chosen.values()), chosen)
     for who, (_engine, name) in CHOICES.items():
         check("%s got the voice that was chosen" % who, name in chosen[who], chosen[who])
+    samples = [(line["module"], line["voice"]) for line in player.said if "This is how this voice will speak" in line["text"]]
+    check("the samples were spoken with those voices", {("rhvoice", "Alan"), ("rhvoice", "SLT"), ("openevv", "enus-male3")} <= set(samples), samples)
     functions(player, check)
 
     plays = player.play(PLAYS)
