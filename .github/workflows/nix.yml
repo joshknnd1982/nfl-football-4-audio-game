@@ -42,6 +42,7 @@ jobs:
           nix-store --export $(nix-store -qR ./result) | xz -T0 -6 > "dist/$name-x86_64-linux.nix-closure.xz"
           readlink -f result > "dist/$name-x86_64-linux.store-path.txt"
           ls -l dist
+          nix path-info -rsh ./result | sort -k2 -h | tail -25
       - uses: actions/upload-artifact@v4
         with:
           name: nix-package

@@ -27,7 +27,9 @@ from __future__ import annotations
 
 import collections
 import logging
+import os
 import re
+import shutil
 import threading
 import time
 from dataclasses import dataclass
@@ -120,9 +122,19 @@ def spoken_name(name: str) -> str:
 def open_client(name: str = "game"):
     """A new connection to the player's Speech Dispatcher (started when the service is not running yet). Raises when there is none."""
     from speechd import client as speechd_client
+    _find_server(speechd_client.paths.SPD_SPAWN_CMD)
     client = speechd_client.SSIPClient(CLIENT_NAME, component=name)
     _bound_replies(client, speechd_client.SSIPCommunicationError)
     return client
+
+
+def _find_server(built_in: str) -> None:
+    """speechd.client starts a server that does not run yet, from the path it was built with. The Nix package has the client alone, so there it
+    is the server of the system, wherever that is (SPEECHD_CMD is the client's own variable for it)."""
+    if not os.environ.get("SPEECHD_CMD") and not os.path.exists(built_in):
+        found = shutil.which("speech-dispatcher")
+        if found:
+            os.environ["SPEECHD_CMD"] = found
 
 
 def _bound_replies(client, error) -> None:

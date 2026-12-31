@@ -5,6 +5,7 @@ The fake keeps the server's own rules, read in its source: a new output module t
 text come on the client's own thread, some before speak() has returned; a cancelled text is reported as cancelled. The tests run everywhere; the
 real server is used by linux/ci/speech_check.py on GitHub Actions.
 """
+import os
 import threading
 import time
 
@@ -360,6 +361,20 @@ def test_blank_texts_are_only_waits_and_lines_become_one(make):
 
 
 # ----- a server that is not there, or breaks -----
+
+def test_the_systems_server_is_the_one_to_start_when_the_client_has_none_of_its_own(monkeypatch, tmp_path):
+    server = tmp_path / "speech-dispatcher"
+    server.write_text("")
+    monkeypatch.setattr(sd.shutil, "which", lambda name: str(server) if name == server.name else None)
+    monkeypatch.setenv("SPEECHD_CMD", "")
+    sd._find_server(str(server))                                    # the client's own is there: nothing to do
+    assert not os.environ["SPEECHD_CMD"]
+    sd._find_server(str(tmp_path / "gone"))
+    assert os.environ["SPEECHD_CMD"] == str(server)
+    monkeypatch.setenv("SPEECHD_CMD", "the player's")
+    sd._find_server(str(tmp_path / "gone"))
+    assert os.environ["SPEECHD_CMD"] == "the player's"
+
 
 def test_no_server_and_no_module_are_told_not_raised(make):
     server = Server()

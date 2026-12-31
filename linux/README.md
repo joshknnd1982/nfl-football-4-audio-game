@@ -13,7 +13,7 @@ The package puts "NFL Football 4" in the Games part of the menu. The command is 
 
 ## Speech
 
-The game speaks through Speech Dispatcher, the speech system of the Linux desktop. There is no other output to choose.
+The game speaks through Speech Dispatcher, the speech system of the Linux desktop. The package brings only the game; Speech Dispatcher and its voices are the ones of your system. There is no other output to choose.
 
 - With nothing chosen, everybody speaks with your own Speech Dispatcher voice, at your own rate. On Sona that is OpenEVV.
 - F12 gives every speaker a voice: the announcer, the quarterbacks, the punters, the color analyst, the sideline reporter and the referee. The list has the English voices of every speech engine Speech Dispatcher has, engine by engine.

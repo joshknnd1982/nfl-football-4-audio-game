@@ -12,7 +12,7 @@
   lib,
   stdenvNoCC,
   python3,
-  speechd,
+  speechd-minimal,
   xdg-utils,
   makeWrapper,
   makeDesktopItem,
@@ -27,6 +27,9 @@ let
     ps.audioop-lts
     ps.pyxdg # speechd's Python module needs it
   ]);
+  # Speech Dispatcher's Python client and nothing else of it: the server and
+  # its voices are the system's
+  speechd = "${speechd-minimal}/${python3.sitePackages}";
   # the version is the program's own
   version = lib.head (
     lib.concatMap (line: lib.optionals (lib.hasPrefix "VERSION = " line) (builtins.match ''VERSION = "([0-9.]+)".*'' line)) (
@@ -109,7 +112,7 @@ stdenvNoCC.mkDerivation {
     # -P: nothing is imported from the folder it is started in
     makeWrapper ${python.interpreter} "$out/bin/nfl-football-4" \
       --add-flags "-P -m nfl4" \
-      --prefix PYTHONPATH : "$share/src:${speechd}/${python3.sitePackages}" \
+      --prefix PYTHONPATH : "$share/src:${speechd}" \
       --set PYTHONNOUSERSITE 1 \
       --suffix PATH : ${lib.makeBinPath [ xdg-utils ]}
     runHook postInstall
@@ -119,7 +122,7 @@ stdenvNoCC.mkDerivation {
   installCheckPhase = ''
     runHook preInstallCheck
     desktop-file-validate "$out/share/applications/nfl-football-4.desktop"
-    PYTHONPATH="$out/share/nfl-football-4/src:${speechd}/${python3.sitePackages}" HOME=$TMPDIR \
+    PYTHONPATH="$out/share/nfl-football-4/src:${speechd}" HOME=$TMPDIR \
       ${python.interpreter} -P ${./linux/ci/check_package.py} ${if withOriginalSounds then "original" else "free"}
     # the program itself: with no display it says so and ends
     HOME=$TMPDIR "$out/bin/nfl-football-4" 2> said || true

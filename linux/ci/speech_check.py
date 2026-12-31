@@ -9,6 +9,7 @@ Then with the real eSpeak NG module, playing into a recording: its list of voice
 import atexit
 import audioop
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -122,6 +123,29 @@ def recorded() -> None:
     del os.environ["SPEECHD_ADDRESS"]
 
 
+def started_by_the_game() -> None:
+    """No server runs, and the client's own path to one leads nowhere, as in the package: the system's is started, with the player's configuration."""
+    print("\n==== a server that does not run yet ====", flush=True)
+    folder = desk.fresh_folder("spawn")
+    speech = desk.Speech(folder, ms_per_char=1)
+    speech.close()
+    os.remove(speech.socket) if os.path.exists(speech.socket) else None
+    home = os.path.join(folder, "home")
+    shutil.copytree(speech.config, os.path.join(home, ".config", "speech-dispatcher"))
+    os.environ.update(HOME=home, XDG_CONFIG_HOME=os.path.join(home, ".config"))
+    os.environ.pop("SPEECHD_CMD", None)
+    from speechd import paths
+    paths.SPD_SPAWN_CMD = "/nowhere/speech-dispatcher"
+    engine, started, seconds = engine_for(speech)
+    check("the game starts the system's server", started.ok, "%.2f s %s %s" % (seconds, started.voice_name, started.error))
+    engine.speak("Spoken by a server the game started.")
+    engine.wait_until_done()
+    check("and speaks through it", [line["text"] for line in speech.new()] == ["Spoken by a server the game started."])
+    engine.close()
+    subprocess.run(["pkill", "-f", folder], check=False)
+    del os.environ["XDG_CONFIG_HOME"]
+
+
 def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
     """A real module of Speech Dispatcher. Its sound goes to a PulseAudio output that is no device but takes as long as one, and is recorded.
     libao is the way nixpkgs' Speech Dispatcher plays, Sona's too."""
@@ -210,5 +234,6 @@ if sys.argv[1:]:
     real("openevv", sys.argv[1], sys.argv[2], "enus-female1", 7)            # Sona's default voice
 else:
     recorded()
+    started_by_the_game()
     real("espeak-ng", "sd_espeak-ng", "espeak-ng.conf", "English (America)+Annie", 100)
 report.end()
