@@ -22,7 +22,7 @@ The installer's first page no longer calls this a test build: it says version 1.
 ### The game also runs on Linux (from the source, after the 1.1.0 installers)
 The source can now be built and played on Linux, first of all on Sona Linux, the desktop for blind people with the Linda screen reader. The game speaks through Speech Dispatcher, and F12 gives every speaker one of its voices. Its settings, saved games and logs are in the usual Linux folders of your home. The Linux package has sounds the game makes itself in place of Jim Kitchen's original files. Nothing changes on Windows. All of it is in [linux/README.md](https://github.com/joshknnd1982/nfl-football-4-audio-game/blob/master/linux/README.md).
 
-**How to test:** on Linux with Nix, build the package as linux/README.md says and start NFL Football 4 with your screen reader running. The screen reader says the window's title, then the game speaks its welcome. Choose voices with F12, play a few plays, and close it with Escape and the questions after it, or by closing the window. On Windows, nothing should be different.
+**How to test:** on Linux with Nix, build the package as linux/README.md says and start NFL Football 4 with your screen reader running. Linda says the window's title (Orca says nothing there), then the game speaks its welcome. Choose voices with F12, play a few plays, and close it with Escape and the questions after it, or by closing the window. On Windows, nothing should be different.
 **Tell us:** a key that does not reach the game while Linda or Orca runs, a speaker whose voice is not the one you chose, or a sound that does not fit its event.
 
 ## 1.0.9 (2026-12-08, test build)

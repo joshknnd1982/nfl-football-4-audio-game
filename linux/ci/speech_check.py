@@ -122,11 +122,11 @@ def recorded() -> None:
     del os.environ["SPEECHD_ADDRESS"]
 
 
-def real(name: str, module: str, config: str, chosen: str, least: int, output: str = "libao") -> None:
+def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
     """A real module of Speech Dispatcher. Its sound goes to a PulseAudio output that is no device but takes as long as one, and is recorded.
-    libao is the way Sona's Speech Dispatcher plays, pulse the one of most other systems."""
-    print("\n==== %s through %s ====" % (name, output), flush=True)
-    folder = desk.fresh_folder("real-%s-%s" % (name, output))
+    libao is the way nixpkgs' Speech Dispatcher plays, Sona's too."""
+    print("\n==== the real %s ====" % name, flush=True)
+    folder = desk.fresh_folder("real-" + name)
     os.environ.update(HOME=folder, XDG_RUNTIME_DIR=os.path.join(folder, "run"))
     os.makedirs(os.environ["XDG_RUNTIME_DIR"], mode=0o700)
     with open(os.path.join(folder, ".libao"), "w") as handle:
@@ -142,7 +142,7 @@ def real(name: str, module: str, config: str, chosen: str, least: int, output: s
     recorder = subprocess.Popen(["parec", "-d", "nowhere.monitor", "--format=s16le", "--rate=44100", "--channels=1", "--latency-msec=50"],
                                 stdout=open(heard, "wb"))
     atexit.register(desk.stop, recorder)
-    server = desk.Speech(folder, modules={}, extra='AddModule "%s" "%s" "%s"\nDefaultModule %s' % (name, module, config, name), output=output)
+    server = desk.Speech(folder, modules={}, extra='AddModule "%s" "%s" "%s"\nDefaultModule %s' % (name, module, config, name), output="libao")
     engine, started, seconds = engine_for(server, **{COLOR: "speechd:%s/%s" % (name, chosen)})
     if not check("starts with the real %s" % name, started.ok, "%s, %.2f s %s" % (started.voice_name, seconds, started.error)):
         server.close()
@@ -211,5 +211,4 @@ if sys.argv[1:]:
 else:
     recorded()
     real("espeak-ng", "sd_espeak-ng", "espeak-ng.conf", "English (America)+Annie", 100)
-    real("espeak-ng", "sd_espeak-ng", "espeak-ng.conf", "English (America)+Annie", 100, output="pulse")
 report.end()

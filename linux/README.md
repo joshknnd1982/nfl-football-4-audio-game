@@ -23,7 +23,7 @@ The game speaks through Speech Dispatcher, the speech system of the Linux deskto
 
 ## With a screen reader
 
-Leave Linda or Orca running. The game's window has a title, and the screen reader says it when the window comes to the front. After that the game speaks for itself. The arrows, Enter, Escape, the letters, the digits and F1 to F12 all reach the game; only the screen reader's own commands (with Insert or Caps Lock) stay with the screen reader.
+Leave Linda or Orca running. Linda says the title of the game's window when it comes to the front; Orca says nothing there, because it does not know windows of this kind. After that the game speaks for itself, first its welcome. The arrows, Enter, Escape, the letters, the digits and F1 to F12 all reach the game; only the screen reader's own commands (with Insert or Caps Lock) stay with the screen reader.
 
 The keypad belongs to the screen reader's review commands, so use the arrow keys beside it.
 

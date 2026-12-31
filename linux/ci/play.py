@@ -160,9 +160,10 @@ def main() -> None:
     check("the window has its title", '"NFL Football 4' in facts, facts.replace("\n", "; "))
     check("the window has the name of the menu entry", '"nfl-football-4"' in facts)
     until = time.monotonic() + 5
-    while desk.active_window() != window and time.monotonic() < until:
+    while not desk.has_keyboard(window) and time.monotonic() < until:
         time.sleep(0.05)
-    check("the window has the keyboard", desk.active_window() == window and desk.run("xdotool", "getwindowfocus") == window)
+    check("the window has the keyboard", desk.has_keyboard(window), "active %s, focus %s, the game %s" % (
+        desk.active_window(), desk.run("xdotool", "getwindowfocus", check=False), window))
     player = Player(Desk)
     chosen = player.first_start()
     said = [line["text"] for line in player.said]

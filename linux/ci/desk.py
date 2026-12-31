@@ -159,6 +159,12 @@ def active_window() -> str:
     return run("xdotool", "getactivewindow", check=False)
 
 
+def has_keyboard(window: str) -> bool:
+    """The window manager calls it the active window, and the X server gives it (or a window in it) the keys."""
+    focus = run("xdotool", "getwindowfocus", check=False)
+    return active_window() == window and focus in (window, *run("xdotool", "search", "--maxdepth", "3", "--class", "nfl-football-4", check=False).split())
+
+
 def fresh_folder(name: str) -> str:
     folder = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "nfl4-" + name)
     shutil.rmtree(folder, ignore_errors=True)
