@@ -38,7 +38,10 @@ from .game.commercials import Commercials
 from .game.sounds import GameSounds
 from .speech import create_speech
 from .speech.roles import ALL_ROLES
-from .speech.voices import VoiceCatalog
+if sys.platform == "win32":
+    from .speech.voices import VoiceCatalog
+else:                                       # Linux: Speech Dispatcher's voices (speech/speechd_backend.py)
+    from .speech.speechd_backend import SpeechdCatalog as VoiceCatalog
 
 log = logging.getLogger("nfl4")
 
@@ -48,7 +51,7 @@ def main(argv=None) -> int:
     if any(a.lower() == "--problem-report" for a in args):
         return problem_report.run_command(args)             # no window, no game: one zip for the owner (playbook 7.11)
     # the debug log starts first, at the level the command line, the environment or settings.txt names (default: detailed)
-    level = (debuglog.level_from_environment(args) or debuglog.level_from_settings_file(paths.user_data_dir())
+    level = (debuglog.level_from_environment(args) or debuglog.level_from_settings_file(paths.settings_dir())
              or debuglog.DEFAULT_LEVEL)
     last_errors = debuglog.last_launch_errors()
     log_path = setup_logging(level)
@@ -57,7 +60,10 @@ def main(argv=None) -> int:
     cwd_before = os.getcwd()
     moved = leave_program_folder(paths.program_dir(), paths.user_data_dir())   # never hold the program folder open
     cwd_after = os.getcwd() if moved else ""
-    from .ui import window as window_module
+    if sys.platform == "win32":
+        from .ui import window as window_module
+    else:
+        from .ui import sdl_window as window_module         # Linux: SDL's window (the same small interface)
 
     with debuglog.phase("settings"):
         store = SettingsStore()
@@ -78,7 +84,13 @@ def main(argv=None) -> int:
             speech.stop()
 
     with debuglog.phase("window"):
-        frame = window_module.GameWindow(keys.post, on_close, on_char=keys.post_char)
+        try:
+            frame = window_module.GameWindow(keys.post, on_close, on_char=keys.post_char)
+        except getattr(window_module, "NoDisplay", ()) as exc:      # Linux only: started outside a desktop session
+            debuglog.set_exit_reason("no window")
+            log.error("%s", exc)
+            print(exc, file=sys.stderr)
+            return 1
         shown = frame.show()
     debuglog.event("app", "window_shown", in_front=shown, title=frame.title)
 

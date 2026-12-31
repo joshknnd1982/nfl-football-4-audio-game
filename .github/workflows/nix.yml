@@ -1,0 +1,93 @@
+# Builds this repository's Nix package the way Sona Linux does: with the same
+# nixpkgs commit, in Nix's sandbox (no internet during the build).
+name: Nix package
+
+on:
+  push:
+    branches: [sona-linux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The nixpkgs commit in github.com/sona-linux/Sona, flake.lock.
+  NIXPKGS_REV: d4f25a3e562008648d45bcf2d70bcc7422cad84e
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            sandbox = true
+      - name: Build
+        run: |
+          nix build -L --impure --out-link result --expr '
+            let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") {
+                  config.allowUnfree = true; };
+            in pkgs.callPackage ./package.nix { }'
+          find -L result -maxdepth 4 | head -60
+      - name: Export the package and everything it needs
+        run: |
+          mkdir -p dist
+          name=$(basename "$(readlink -f result)" | cut -d- -f2-)
+          nix-store --export $(nix-store -qR ./result) | xz -T0 -6 > "dist/$name-x86_64-linux.nix-closure.xz"
+          readlink -f result > "dist/$name-x86_64-linux.store-path.txt"
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nix-package
+          path: dist
+          compression-level: 0
+
+  # The same package with Jim Kitchen's original sound files (SOUNDS_NOTICE.txt).
+  # It is only built and checked here; nothing of it is kept.
+  original-sounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            sandbox = true
+      - name: Build with the original sounds
+        run: |
+          nix build -L --impure --out-link result --expr '
+            let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") {
+                  config.allowUnfree = true; };
+            in pkgs.callPackage ./package.nix { withOriginalSounds = true; }'
+          test "$(ls result/share/nfl-football-4/assets/sounds/*.wav | wc -l)" = 26
+      - name: The licenses say what is inside
+        run: |
+          for original in false true; do
+            nix eval --impure --json --expr '
+              let pkgs = import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz") { };
+                  p = pkgs.callPackage ./package.nix { withOriginalSounds = '$original'; };
+              in { free = pkgs.lib.all (l: l.free) p.meta.license; licenses = map (l: l.spdxId or l.shortName) p.meta.license; }'
+            echo
+          done | tee licenses
+          grep -q '"free":true.*"MIT"' licenses && grep -q '"free":false' licenses
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+      - name: Part ${{ matrix.part }} of 6 of the test suite
+        env:
+          NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/${{ env.NIXPKGS_REV }}.tar.gz
+        run: nix-shell linux/ci/shell.nix --run 'python linux/ci/run_tests.py ${{ matrix.part }} 6 4'

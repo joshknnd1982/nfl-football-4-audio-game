@@ -151,8 +151,24 @@ def _where(path: str) -> str:
     return "%s (%s)" % (path, ", ".join(notes))
 
 
+def _linux_processes() -> list[tuple[str, int]]:
+    """The program names of every process: the command's own name and, for a script (Orca and Linda are Python programs), the script's."""
+    found = []
+    for pid in (name for name in os.listdir("/proc") if name.isdigit()):
+        try:
+            with open("/proc/%s/cmdline" % pid, "rb") as handle:
+                words = handle.read(4096).decode("utf-8", "replace").split("\0")[:3]
+        except OSError:
+            continue                                            # it ended just now
+        for name in {os.path.basename(word).lower().lstrip(".").replace("-wrapped", "") for word in words if word and not word.startswith("-")}:
+            found.append((name, int(pid)))
+    return found
+
+
 def processes() -> list[tuple[str, int]]:
     """(lower-case exe name, pid) of every process; used only to look for the screen readers by name."""
+    if os.name != "nt":
+        return _linux_processes()
     class Entry(ctypes.Structure):
         _fields_ = [("size", wt.DWORD), ("usage", wt.DWORD), ("pid", wt.DWORD), ("heap", ctypes.c_size_t), ("module", wt.DWORD),
                     ("threads", wt.DWORD), ("parent", wt.DWORD), ("priority", wt.LONG), ("flags", wt.DWORD),
@@ -323,6 +339,38 @@ def program_section(first_args=(), cwd_before: str = "", cwd_after: str = "", we
     ]
 
 
+def _free_mb(folder: str) -> str:
+    while folder and not os.path.exists(folder):
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            break
+        folder = parent
+    return str(shutil.disk_usage(folder).free // 2**20)
+
+
+def linux_section() -> list:
+    """What windows_section tells on Windows, as far as Linux has it: the system, the desktop session, the language, memory and space."""
+    def system() -> str:
+        return platform.freedesktop_os_release().get("PRETTY_NAME", "") or platform.system()
+
+    def memory() -> str:
+        with open("/proc/meminfo", encoding="ascii") as handle:
+            sizes = dict(line.split(":", 1) for line in handle if ":" in line)
+        total, free = (int(sizes[name].split()[0]) // 1024 for name in ("MemTotal", "MemAvailable"))
+        return "%d total, %d free" % (total, free)
+
+    return [
+        ("linux_system", _try(system, "system")), ("linux_kernel", platform.release()), ("linux_machine", platform.machine()),
+        ("linux_desktop", os.environ.get("XDG_CURRENT_DESKTOP") or na("not set")),
+        ("linux_session", os.environ.get("XDG_SESSION_TYPE") or na("not set")),
+        ("display_language", os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or na("not set")),
+        ("time_zone", time.strftime("%Z, UTC%z")), ("administrator", _try(lambda: os.geteuid() == 0, "administrator")),
+        ("cpu_count", os.cpu_count() or na("unknown")), ("memory_mb", _try(memory, "memory")),
+        ("free_space_mb", _try(lambda: _free_mb(paths.user_data_dir()), "free space")),
+        ("settings_folder", paths.settings_dir()),
+    ]
+
+
 def windows_section() -> list:
     import winreg
 
@@ -466,10 +514,12 @@ def speech_section(speech, speech_settings, started=None, first_utterance: str =
 def voice_engines_text(limit: int = 12) -> str:
     """The voice engines SAPI lists and how many voices each has."""
     from ..speech.voices import VoiceCatalog, group_by_engine
+    if sys.platform != "win32":
+        from ..speech.speechd_backend import SpeechdCatalog as VoiceCatalog
     catalog = VoiceCatalog()
     voices = catalog.voices(timeout=8.0)
     if not voices:
-        return na("SAPI listed no voices")
+        return na("%s listed no voices" % ("SAPI" if os.name == "nt" else "Speech Dispatcher"))
     groups = group_by_engine(voices)
     text = "; ".join("%s: %d" % (name, len(group)) for name, group in groups[:limit])
     if len(groups) > limit:
@@ -483,6 +533,8 @@ def voice_text(speech, speech_settings, role: str) -> str:
     details = speech.role_details(role)
     if details is None:
         return na("SAPI 5 not running; saved choice %s" % (saved or "first voice"))
+    if os.name != "nt":
+        return "%s; id %s; gender %s; saved: %s" % (details.name, details.voice_id, details.gender or na("not known"), saved or "none")
     facts = voice_token_facts(details.voice_id)
     chosen = "saved choice" if saved else "first voice in SAPI's list (no choice saved)"
     if saved and saved.strip().lower() != details.voice_id.strip().lower():
@@ -574,7 +626,7 @@ def build(report: debuglog.Report, *, args=(), cwd_before="", cwd_after="", welc
     """Fill the startup report. Called on a worker thread; each section is guarded so one failing section never stops the rest."""
     sections = [
         ("program", lambda: program_section(args, cwd_before, cwd_after, welcome, last_errors)),
-        ("windows", windows_section), ("software", software_section),
+        ("windows", windows_section) if os.name == "nt" else ("linux", linux_section), ("software", software_section),
         ("audio", lambda: audio_section(audio)),
         ("files", lambda: files_section(store, custom, settings)),
         ("environment", environment_section),
@@ -589,7 +641,10 @@ def build(report: debuglog.Report, *, args=(), cwd_before="", cwd_after="", welc
             items = [(key, na("section failed: %s" % type(exc).__name__)) for key in REQUIRED_KEYS if _section_of(key) == title]
         report.section(title, [(k, _value(v)) for k, v in items])
         debuglog.event("report", "section", title=title, ms=round((time.perf_counter() - began) * 1000, 1))
-    fill_missing(report)
+    if os.name == "nt":
+        fill_missing(report)
+    else:
+        fill_missing(report, "an item of Windows")
 
 
 _SECTION_KEYS: dict[str, str] = {}

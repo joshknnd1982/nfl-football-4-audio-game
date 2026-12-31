@@ -15,6 +15,7 @@ the code that the row covers and `letters` the letters it handles; the scan test
 """
 from __future__ import annotations
 
+import os
 from typing import NamedTuple
 
 KEY_F5, KEY_F6, KEY_F7 = "116", "117", "118"
@@ -62,7 +63,7 @@ ROWS: tuple[KeyRow, ...] = (
            " Alt, or F10. the same as the escape key. ", consts=("KEY_ALT", "KEY_F10")),
     KeyRow("windows_keys", "The volume, mute and media keys", "Anywhere", "belong to Windows: they change your computer's volume or "
            "control its music as always, and the game does not answer them, so what it is saying goes on", "all", False, "",
-           " The volume, mute and media keys. Windows keeps them: they change your computer's volume, and the game's speech goes on. "),
+           " The volume, mute and media keys. " + ("Windows" if os.name == "nt" else "Your desktop") + " keeps them: they change your computer's volume, and the game's speech goes on. "),
     KeyRow("updown", "Up and Down", "In every menu", "move to the previous or the next item; they go around from the last item to "
            "the first", "all", True, "", " Up and Down. in a menu, move to the previous or the next item. ", consts=("KEY_UP", "KEY_DOWN")),
     KeyRow("digits", "Digits 1 to 9 and 0", "In the play menus and the kick off menu", "make the item with that number the current "

@@ -437,16 +437,29 @@ def _apply(name: str, value: str, sp: SpeechSettings, au: AudioSettings, game: G
 
 
 UNWRITABLE_NOTICE = (f"{GAME_NAME} could not save its settings file, so changes last only until the game closes. "
-                     f"The file belongs in the {GAME_NAME} folder inside Kitchensinc Revival in your AppData Roaming folder.")
+                     f"The file belongs in {paths.SPOKEN_SETTINGS_FOLDER}.")
 IN_USE_NOTICE = f"settings.txt is in use by another program, so {GAME_NAME} uses the original settings this time."
 VOICE_MISSING_NOTICE = "A voice saved in the settings was not found, so the first voice is used for it."
+
+
+if os.name != "nt":                                                 # the notes at the top of the file, in Linux's words
+    for _windows, _linux in (
+            ("You can also edit it in Notepad while", "You can also edit it in a text editor while"),
+            ("""auto = NVDA or JAWS when one of them runs, else the five SAPI 5 voices (default), sapi = the five SAPI 5
+#                     voices of the game always, nvda = NVDA only, jaws = JAWS only. When a screen reader runs the game asks
+#                     once whether it should speak through it""", "used on Windows; on Linux the game always speaks through Speech Dispatcher"),
+            ("""Empty means the first voice in Windows'
+#                     list (original).""", """Empty means your own Speech
+#                     Dispatcher voice (original).""")):
+        assert _windows in HEADER, _windows
+        HEADER = HEADER.replace(_windows, _linux)
 
 
 class SettingsStore:
     """Loads, heals and saves settings.txt. Never raises. Notices are short sentences to speak once."""
 
     def __init__(self, folder: str | None = None, voice_name: Callable[[str], str] = lambda role: ""):
-        self.folder = folder or paths.user_data_dir()
+        self.folder = folder or paths.settings_dir()
         self.path = os.path.join(self.folder, FILE_NAME)
         self.settings = Settings.defaults()
         self.voice_name = voice_name     # role -> the description of its voice, for the note above a saved voice
