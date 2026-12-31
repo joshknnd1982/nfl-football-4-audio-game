@@ -40,14 +40,14 @@ def stop(process) -> None:
 class Speech:
     """speech-dispatcher with the recording modules. The game finds it as any program does: by the socket in XDG_RUNTIME_DIR."""
 
-    def __init__(self, folder: str, ms_per_char: float = 1.0, modules=VOICES, extra: str = ""):
+    def __init__(self, folder: str, ms_per_char: float = 1.0, modules=VOICES, extra: str = "", output: str = "pulse"):
         self.folder, self.record, self.seen = folder, os.path.join(folder, "said.jsonl"), 0
         self.runtime = os.path.join(folder, "run")
         self.config = os.path.join(folder, "sdconf")
         os.makedirs(self.runtime, mode=0o700, exist_ok=True)
         os.makedirs(os.path.join(self.config, "modules"), exist_ok=True)
         open(self.record, "a").close()
-        lines = ["LogLevel 3", 'AudioOutputMethod "pulse"', 'DefaultLanguage "en"', "DefaultRate 50", extra]
+        lines = ["LogLevel 3", 'AudioOutputMethod "%s"' % output, 'DefaultLanguage "en"', "DefaultRate 50", extra]
         for name, voices in modules.items():
             with open(os.path.join(self.config, "modules", name + ".conf"), "w") as handle:
                 handle.write("name %s\nlog %s\nms_per_char %s\n" % (name, self.record, ms_per_char) + "".join("voice %s\n" % v for v in voices))
@@ -125,13 +125,14 @@ class Game:
         atexit.register(stop, self.process)
 
     def wait_for_window(self, seconds: float = 30) -> str:
+        """The window with the game's title (SDL may make and drop a window of its own first)."""
         until = time.monotonic() + seconds
         while time.monotonic() < until:
             assert self.process.poll() is None, "the game ended: " + self.printed()
-            found = run("xdotool", "search", "--onlyvisible", "--class", "nfl-football-4", check=False).split()
-            if found:
-                self.window = found[-1]
-                return self.window
+            for found in run("xdotool", "search", "--onlyvisible", "--class", "nfl-football-4", check=False).split():
+                if "NFL Football 4" in run("xprop", "-id", found, "_NET_WM_NAME", check=False):
+                    self.window = found
+                    return self.window
             time.sleep(0.1)
         raise AssertionError("no window: " + self.printed())
 
@@ -170,7 +171,7 @@ class Report:
         self.bad = 0
 
     def check(self, what: str, ok, detail="") -> bool:
-        print("%s %s%s" % ("ok     " if ok else "PROBLEM", what, "  (%s)" % detail if detail != "" else ""), flush=True)
+        print("%s %s%s" % ("ok     " if ok else "PROBLEM", what, "  (%s)" % (detail,) if detail != "" else ""), flush=True)
         self.bad += not ok
         return bool(ok)
 

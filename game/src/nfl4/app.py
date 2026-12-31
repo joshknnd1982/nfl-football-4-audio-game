@@ -230,8 +230,9 @@ def note_voices(store, speech, settings, skipped: dict) -> None:
 
 def no_voices(speech, frame, error: str) -> None:
     """GAP_REGISTER G-F9: the sentence through a screen reader when one runs, the original's kind of box, the end."""
-    debuglog.set_exit_reason("no SAPI 5 voice")
-    log.error("no SAPI 5 voice: %s", error)
+    missing = "no SAPI 5 voice" if sys.platform == "win32" else "no Speech Dispatcher voice"
+    debuglog.set_exit_reason(missing)
+    log.error("%s: %s", missing, error)
     speech.screen_reader_message(texts.NO_VOICES_SPOKEN)
     frame.message_box(texts.NO_VOICES + "\n" + texts.NO_VOICES_CONTACT, texts.MESSAGE_TITLE)
     frame.destroy()

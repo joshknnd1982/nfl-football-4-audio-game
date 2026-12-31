@@ -67,12 +67,12 @@ ACCENTS = {"us": "American English", "gb": "British English"}
 # Speech Dispatcher tells no gender, and the game says "He" or "She" of a speaker (roles.pronoun). The names of the voices that the usual
 # modules have: eSpeak NG's variants (its files' "gender" lines), OpenEVV and the other Eloquence voices, RHVoice, Flite, Festival, DECtalk.
 WOMEN = frozenset("""female female1 female2 female3 female4 female5 f1 f2 f3 f4 f5 child_female alicia andrea annie anika anikarobot aunty
-                  belinda grandma linda shelby steph whisperf shelley sandy flo fastflo clb slt lyubov dasha evgeniya anna elena irina
+                  belinda grandma linda shelby steph steph2 steph3 whisperf shelley sandy flo fastflo clb slt lyubov dasha evgeniya anna elena irina
                   betty rita ursula wendy allison ava samantha susan karen tessa zoe amy kathy""".split())
 MEN = frozenset("""male male1 male2 male3 male4 male5 male6 male7 male8 m1 m2 m3 m4 m5 m6 m7 m8 child_male alex andy adam announcer antonio
                 anxiousandy benjamin boris caleb croak david demonic denis diogo ed edward edward2 gene gene2 grandpa gustave henrique hugo iven
-                iven2 iven3 iven4 jacky john kaukovalta lee marcelo marco mario max michael miguel mike nguyen norbert pablo paul pedro quincy
-                reed ricishaymax rob robert robosoft sandro storm travis tweaky victor zac rocko glen alan bdl evgeniy ksp jmk awb rms kal kal16
+                iven2 iven3 iven4 jacky john kaukovalta lee marcelo marco mario max michael michel miguel mike nguyen norbert pablo paul pedro quincy
+                reed ricishaymax rob robert robosoft sandro storm travis tweaky victor whisper zac rocko glen alan bdl evgeniy ksp jmk awb rms kal kal16
                 harry frank dennis tom ryan""".split())
 
 
@@ -177,6 +177,7 @@ def list_module(client, module: str) -> list[str]:
             found.append((name, (language or "").lower().replace("_", "-")))
     if not found:
         return [TYPE_MARK + kind for kind, _ in TYPE_NAMES]
+    found = [voice for voice in found if voice[1].split("-")[0] == LANGUAGE] or found        # a module may list all it has
     return _crew_first(found)
 
 

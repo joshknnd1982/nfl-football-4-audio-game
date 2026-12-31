@@ -563,7 +563,8 @@ def audio_section(audio) -> list:
     ok = bool(getattr(audio, "ok", False))
     problems = _try(lambda: audio.library.problems, "sound problems")
     library = getattr(audio, "library", None)
-    shipped = _try(lambda: len([n for n in os.listdir(library.shipped_dir) if n.lower().endswith(".wav")]), "shipped sounds")
+    shipped = _try(lambda: len([n for n in os.listdir(library.free_dir if library.free_sounds else library.shipped_dir)
+                                if n.lower().endswith(".wav")]), "shipped sounds")
     player = _try(lambda: len([n for n in os.listdir(library.player_dir)]) if os.path.isdir(library.player_dir) else 0, "player sounds")
     return [
         ("audio_device_opened", ("yes, " + type(output).__name__ + ", SDL driver " + os.environ.get("SDL_AUDIODRIVER", "default"))

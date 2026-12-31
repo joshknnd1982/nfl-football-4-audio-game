@@ -65,7 +65,8 @@ def recorded() -> None:
     check("every speaker has the voice the player chose, and a voice that is gone falls back to the player's own",
           [(m, v if v not in (None, "NULL") else "") for m, v in got] == [("openevv", ""), ("openevv", "enus-male2"), ("rhvoice", "SLT"), ("openevv", "")], got)
     check("a faster line is faster by two steps", all(b["rate"] - a["rate"] == 20 for a, b in zip(said[::2], said[1::2])), [line["rate"] for line in said])
-    check("95 percent of the player's volume", {line["volume"] for line in said} == {90}, {line["volume"] for line in said})
+    # the server's volume is 0 of -100 to 100; 95 percent of the way from silence to there is -5
+    check("95 percent of the player's volume", {line["volume"] for line in said} == {-5}, {line["volume"] for line in said})
     check("one text at a time, in order, over two modules", [line["event"] for line in lines] == ["say", "end"] * 8)
     length = sum(len(line["text"]) for line in said) * 0.005
     check("a wait lasts as long as the speech", length <= spent < length + 1.5, "%.2f s of %.2f s speech" % (spent, length))
@@ -93,8 +94,11 @@ def recorded() -> None:
     engine.speak("And the game's next one follows.")
     engine.wait_until_done()
     time.sleep(0.5)
-    events = [(line["event"], line["text"][:14]) for line in speech.lines() if line["event"] == "say"][-3:]
-    check("a screen reader's text does not cut the game's", "stop" not in [line["event"] for line in speech.lines()[-4:]], events)
+    events = speech.lines()[-6:]
+    ends = {line["n"]: line["event"] for line in events if line["event"] != "say"}
+    mine = [line for line in events if line["event"] == "say" and "game's" in line["text"]]
+    check("a screen reader's text does not cut the game's", len(mine) == 2 and all(ends[line["n"]] == "end" for line in mine),
+          [(line["event"], line["n"], line.get("text", "")[:14]) for line in events])
     other.close()
 
     speech.kill()
@@ -118,12 +122,16 @@ def recorded() -> None:
     del os.environ["SPEECHD_ADDRESS"]
 
 
-def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
-    """A real module of Speech Dispatcher. Its sound goes to a PulseAudio output that is no device but takes as long as one, and is recorded."""
-    folder = desk.fresh_folder("real-" + name)
+def real(name: str, module: str, config: str, chosen: str, least: int, output: str = "libao") -> None:
+    """A real module of Speech Dispatcher. Its sound goes to a PulseAudio output that is no device but takes as long as one, and is recorded.
+    libao is the way Sona's Speech Dispatcher plays, pulse the one of most other systems."""
+    print("\n==== %s through %s ====" % (name, output), flush=True)
+    folder = desk.fresh_folder("real-%s-%s" % (name, output))
     os.environ.update(HOME=folder, XDG_RUNTIME_DIR=os.path.join(folder, "run"))
     os.makedirs(os.environ["XDG_RUNTIME_DIR"], mode=0o700)
-    pulse = subprocess.Popen(["pulseaudio", "-n", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1", "--disable-shm", "-L",
+    with open(os.path.join(folder, ".libao"), "w") as handle:
+        handle.write("default_driver=pulse\n")
+    pulse = subprocess.Popen(["pulseaudio", "-n", "-v", "--daemonize=no", "--use-pid-file=no", "--exit-idle-time=-1", "--disable-shm", "-L",
                               "module-null-sink sink_name=nowhere rate=44100 channels=1 format=s16le", "-L", "module-native-protocol-unix"],
                              stderr=open(os.path.join(folder, "pulse.txt"), "w"))
     atexit.register(desk.stop, pulse)
@@ -134,7 +142,7 @@ def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
     recorder = subprocess.Popen(["parec", "-d", "nowhere.monitor", "--format=s16le", "--rate=44100", "--channels=1", "--latency-msec=50"],
                                 stdout=open(heard, "wb"))
     atexit.register(desk.stop, recorder)
-    server = desk.Speech(folder, modules={}, extra='AddModule "%s" "%s" "%s"\nDefaultModule %s' % (name, module, config, name))
+    server = desk.Speech(folder, modules={}, extra='AddModule "%s" "%s" "%s"\nDefaultModule %s' % (name, module, config, name), output=output)
     engine, started, seconds = engine_for(server, **{COLOR: "speechd:%s/%s" % (name, chosen)})
     if not check("starts with the real %s" % name, started.ok, "%s, %.2f s %s" % (started.voice_name, seconds, started.error)):
         server.close()
@@ -174,6 +182,13 @@ def real(name: str, module: str, config: str, chosen: str, least: int) -> None:
         genders(voices)
     engine.close()
     server.close()
+    if report.bad:
+        print("--- pactl\n" + subprocess.run(["pactl", "list"], capture_output=True, text=True).stdout[-4000:])
+        with open(os.path.join(folder, "pulse.txt"), errors="replace") as handle:
+            print("--- pulseaudio\n" + handle.read()[-5000:])
+        print("--- speech-dispatcher\n" + server.printed())
+    for process in (recorder, pulse):
+        desk.stop(process)
 
 
 def genders(voices) -> None:
@@ -196,4 +211,5 @@ if sys.argv[1:]:
 else:
     recorded()
     real("espeak-ng", "sd_espeak-ng", "espeak-ng.conf", "English (America)+Annie", 100)
+    real("espeak-ng", "sd_espeak-ng", "espeak-ng.conf", "English (America)+Annie", 100, output="pulse")
 report.end()

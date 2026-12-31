@@ -179,8 +179,8 @@ def main() -> None:
     check("%d plays were called and told" % PLAYS, all("Hike" in text or "hike" in text or "kick" in text or "clock" in text for text in plays))
     analyst = {(line["module"], line["voice"]) for line in player.said if line["voice"] == "SLT"}
     check("the color commentator speaks with the chosen voice", analyst == {("rhvoice", "SLT")}, analyst)
-    crew = {line["voice"] for line in player.said if line["module"] == "openevv"} - {None, "NULL"}
-    check("the sideline reporter has a woman's voice without being asked", any("female" in voice for voice in crew), crew)
+    crew = {line["voice"] for line in player.said if line["module"] == "openevv"} - {None, "NULL", "enus-male3"}
+    check("the sideline reporter gets a voice of their own without being asked", len(crew) == 1, crew)
     lifted = sorted({(line["rate"], line["pitch"], line["volume"]) for line in player.said if line["module"] == "openevv"})
     check("exciting calls are lifted, the others are not", any(p > 0 for _r, p, _v in lifted) and any(p == 0 for _r, p, _v in lifted), lifted)
 

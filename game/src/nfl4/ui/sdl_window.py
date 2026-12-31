@@ -194,8 +194,9 @@ class GameWindow:
             self._pygame.display.quit()
 
     def message_box(self, text: str, title: str) -> None:
-        """A plain box with OK. It is only used when nothing can speak, and SDL's box tells a screen reader nothing but its title, so the title
-        says it all; the text also goes to the terminal."""
+        """A plain box with OK, used only when nothing can speak. SDL shows it with zenity, which screen readers read (the Nix package brings it);
+        without zenity it draws a box of its own that tells them nothing but its title, so the title says it all. The text also goes to the
+        terminal."""
         print("%s: %s" % (title, text), file=sys.stderr)
         try:
             self._pygame.display.message_box("%s: %s" % (title, " ".join(text.split())), text, "warn")

@@ -80,14 +80,14 @@ speech.new()
 
 game = desk.Game(speech, [command], folder)
 window = game.wait_for_window()
-report.check("the game's window comes to the front", wait(lambda: desk.active_window() == window, 10), desk.run("xprop", "-id", window, "_NET_WM_NAME"))
-wait(lambda: "nfl" in " ".join(line["text"].lower() for line in speech.lines()), 10)
+report.check("the game's window comes to the front", wait(lambda: desk.active_window() == window, 10), desk.run("xprop", "-id", window, "_NET_WM_NAME", check=False))
+wait(lambda: "Welcome to" in " ".join(line.get("text", "") for line in speech.lines()), 10)
 time.sleep(4)
 
 
 def told() -> str:
     """What the screen reader said, in its own log; Orca also speaks through the same Speech Dispatcher."""
-    return read(log) + "\n".join(line["text"] for line in speech.lines())
+    return read(log) + "\n".join(line.get("text", "") for line in speech.lines())
 
 
 report.check("%s says the window's title" % which, "NFL Football 4" in (read(log) if which == "linda" else told()))

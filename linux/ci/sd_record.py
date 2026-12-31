@@ -91,7 +91,8 @@ class Module:
                 if self.until is not None:
                     self.over("stop", "703 STOP" if line == "STOP" else "704 PAUSE")
             elif line.startswith("LIST VOICES"):
-                self.say(*("200-" + "\t".join(voice) for voice in self.voices), "200 OK VOICE LIST SENT")
+                asked = line.split()[2:3]
+                self.say(*("200-" + "\t".join(voice) for voice in self.voices if not asked or voice[1].split("-")[0] == asked[0]), "200 OK VOICE LIST SENT")
             elif line == "SET":
                 self.say("203 OK RECEIVING SETTINGS")
                 self.set.update(item.partition("=")[::2] for item in self.block())
