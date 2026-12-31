@@ -164,6 +164,8 @@ def problem_report_failed(why: str) -> str:
 
 RESTORE_SPEECH = "Restore the original speech settings."
 SETTINGS_FOLDER_ITEM = "Open the folder with the settings file."
+DATA_FOLDER_ITEM = "Open the folder with your saved games, sounds and names."      # Linux, where it is not the settings file's folder
+DATA_FOLDER_OPENING = "Opening the folder."
 SETTINGS_FOLDER_OPENING = "Opening the folder. The file is settings.txt."
 SETTINGS_FOLDER_FAILED = "The settings folder could not be opened. Its place is in the readme."
 SPEECH_RESTORED = "The original speech settings are back."

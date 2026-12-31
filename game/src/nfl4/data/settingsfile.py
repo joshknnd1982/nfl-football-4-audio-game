@@ -448,6 +448,8 @@ if os.name != "nt":                                                 # the notes 
             ("""auto = NVDA or JAWS when one of them runs, else the five SAPI 5 voices (default), sapi = the five SAPI 5
 #                     voices of the game always, nvda = NVDA only, jaws = JAWS only. When a screen reader runs the game asks
 #                     once whether it should speak through it""", "used on Windows; on Linux the game always speaks through Speech Dispatcher"),
+            ("yours: see the commercials folder next to this file)", "yours: see the commercials folder in ~/.local/share/nfl-football-4)"),
+            ("the logs folder next to this file and", "the folder ~/.local/state/nfl-football-4/logs and"),
             ("""Empty means the first voice in Windows'
 #                     list (original).""", """Empty means your own Speech
 #                     Dispatcher voice (original).""")):

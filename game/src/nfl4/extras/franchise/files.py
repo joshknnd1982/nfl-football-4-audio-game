@@ -14,7 +14,7 @@ import shutil
 import time
 
 from ...data import debuglog
-from ...data.healing import FileInUse, save_damaged_copy, write_text_atomic
+from ...data.healing import FileInUse, replace_file, save_damaged_copy, write_text_atomic
 from . import data as D
 
 log = logging.getLogger("nfl4.data")
@@ -94,7 +94,7 @@ class DiskFiles:
     def commit(self, name: str) -> bool:
         """Step 3: the temporary file becomes the file (the moment a write counts)."""
         try:
-            os.replace(self.path(name) + TMP, self.path(name))
+            replace_file(self.path(name) + TMP, self.path(name))
             debuglog.event("file", "write", path=self.path(name), result="ok (temporary file renamed)")
             return True
         except OSError:

@@ -23,8 +23,8 @@ if os.name == "nt":
     SPOKEN_SETTINGS_FOLDER = "the NFL Football 4 folder inside Kitchensinc Revival in your AppData Roaming folder"
     SPOKEN_DATA_FOLDER = "the NFL Football 4 folder of Kitchensinc Revival in your AppData Roaming folder"
 else:
-    SPOKEN_SETTINGS_FOLDER = "the nfl-football-4 folder inside dot config in your home folder"
-    SPOKEN_DATA_FOLDER = "the nfl-football-4 folder inside dot local, share, in your home folder"
+    SPOKEN_SETTINGS_FOLDER = "the NFL Football 4 folder, named nfl-football-4, inside dot config in your home folder"
+    SPOKEN_DATA_FOLDER = "the NFL Football 4 folder, named nfl-football-4, inside dot local, share, in your home folder"
 
 
 def _xdg(variable: str, *default: str) -> str:

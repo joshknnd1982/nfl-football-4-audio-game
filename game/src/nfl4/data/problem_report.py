@@ -45,6 +45,10 @@ New issue, describe in a few words what happened and what you pressed, and attac
 """
 
 
+if os.name != "nt":
+    README = README.replace("made: Windows, speech", "made: the system, speech").replace("Windows account names", "Account names").replace("\\ ", "/ ")
+
+
 def xdg_desktop() -> str:
     """Linux: the desktop folder under the name the player's language gives it; "" where the desktop's settings do not say."""
     if os.name == "nt":
