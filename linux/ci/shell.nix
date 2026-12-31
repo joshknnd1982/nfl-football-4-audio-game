@@ -33,6 +33,7 @@ pkgs.mkShellNoCC {
   shellHook = ''
     export PYTHONPATH=${pkgs.speechd}/${pkgs.python3.sitePackages}''${PYTHONPATH:+:$PYTHONPATH}
     export XDG_DATA_DIRS=${pkgs.marco}/share/gsettings-schemas/${pkgs.marco.name}:${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:''${XDG_DATA_DIRS:-/usr/share}
-    export GAME_PYTHON=${python.interpreter}
+    export DBUS_SESSION_CONF=${pkgs.dbus}/share/dbus-1/session.conf
+    export ESPEAK_DATA=${pkgs.espeak-ng}/share/espeak-ng-data
   '';
 }

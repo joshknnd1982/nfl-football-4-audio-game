@@ -106,3 +106,38 @@ jobs:
         run: nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }' -o result
       - name: Play
         run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/play.py result/bin/nfl-football-4'
+      - name: The speech, with a real Speech Dispatcher
+        if: ${{ !cancelled() }}
+        run: nix-shell linux/ci/shell.nix --run 'python linux/ci/speech_check.py'
+      - name: The keys, with the Orca screen reader running
+        if: ${{ !cancelled() }}
+        run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/screen_reader.py orca result/bin/nfl-football-4 orca'
+
+  # The game beside Sona's own screen reader and default voice, as Sona's flake
+  # builds them. Sona's store of ready-built parts saves compiling Linda.
+  sona:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      NIX_PATH: nixpkgs=https://github.com/NixOS/nixpkgs/archive/d4f25a3e562008648d45bcf2d70bcc7422cad84e.tar.gz
+      SONA: github:sona-linux/Sona/15b0681236f2b74aef19e210e7ec4a5a075bd0dc
+    steps:
+      - uses: actions/checkout@v5
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://sonalinux.com/sona-cache
+            extra-trusted-public-keys = sona-cache-1:WsRLh2UQXZ6KZ7vphtecs3kJhcG93ymTOcyFo9JTdq0=
+      - name: Build the game, Linda and OpenEVV's Speech Dispatcher module
+        run: |
+          nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }' -o result
+          nix build -L --no-write-lock-file "$SONA#openevv-speechd" -o openevv
+          nix build -L --no-write-lock-file "$SONA#linda" -o linda
+          linda/bin/linda --help | head -5
+      - name: The keys, with the Linda screen reader running
+        run: nix-shell linux/ci/shell.nix --run 'linux/ci/desktop.sh python linux/ci/screen_reader.py linda result/bin/nfl-football-4 "$PWD/linda/bin/linda"'
+      - name: The speech, with OpenEVV
+        if: ${{ !cancelled() }}
+        run: >-
+          nix-shell linux/ci/shell.nix --run 'python linux/ci/speech_check.py
+          "$PWD/openevv/libexec/speech-dispatcher-modules/sd_openevv" "$PWD/openevv/etc/speech-dispatcher/modules/openevv.conf"'

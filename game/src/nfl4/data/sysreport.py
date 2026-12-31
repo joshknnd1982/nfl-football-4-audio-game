@@ -29,7 +29,8 @@ SCREEN_READERS = {"nvda.exe": "NVDA", "jfw.exe": "JAWS", "narrator.exe": "Narrat
                   "fsreader.exe": "Freedom Scientific reader", "sapi5.exe": "SAPI helper", "supernova.exe": "Supernova",
                   "snova.exe": "Supernova", "dolphin.exe": "Dolphin", "windoweyes.exe": "Window-Eyes", "zdsr.exe": "ZDSR",
                   "voiceover.exe": "VoiceOver", "orca.exe": "Orca", "cobra.exe": "Cobra", "hal.exe": "HAL",
-                  "narratorquickstart.exe": "Narrator", "magnify.exe": "Magnifier", "utilman.exe": "Ease of Access"}
+                  "narratorquickstart.exe": "Narrator", "magnify.exe": "Magnifier", "utilman.exe": "Ease of Access",
+                  "orca": "Orca", "linda": "Linda", "linda.py": "Linda"}
 
 REQUIRED_KEYS = [
     # program

@@ -70,7 +70,8 @@ def holding(path):
         try:
             yield
         finally:
-            os.chmod(path, before)
+            if os.path.exists(path):                 # Linux lets a program delete such a file
+                os.chmod(path, before)
         return
     import ctypes
     from ctypes import wintypes

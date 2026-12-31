@@ -51,6 +51,7 @@ stdenvNoCC.mkDerivation {
         ./game/CUSTOMIZE.md
         ./game/PLAYS_GUIDE.md
         ./game/README_keys.md
+        ./linux/README.md
         ./game/README_nfl_rules_and_franchise.md
       ]
       ++ lib.optional withOriginalSounds ./game/assets/sounds
@@ -102,6 +103,7 @@ stdenvNoCC.mkDerivation {
     mkdir -p "$share" "$out/share/doc/nfl-football-4"
     cp -r game/src game/assets "$share/"
     cp LICENSE SOUNDS_NOTICE.txt game/*.md "$out/share/doc/nfl-football-4/"
+    cp linux/README.md "$out/share/doc/nfl-football-4/README-Linux.md"
     ${python.interpreter} -m compileall -q --invalidation-mode unchecked-hash "$share/src"
 
     # -P: nothing is imported from the folder it is started in
