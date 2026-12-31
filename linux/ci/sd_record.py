@@ -23,12 +23,20 @@ class Module:
                 if words[:1] == ["voice"]:
                     self.voices.append(words[1:4])
                 elif words[:1] == ["log"]:
-                    self.log = open(words[1], "a", encoding="utf-8", buffering=1)
+                    self.log, self.speed = open(words[1], "a", encoding="utf-8", buffering=1), words[1] + ".speed"
                 elif words[:1] == ["ms_per_char"]:
                     self.ms = float(words[1])
                 elif words[:1] == ["name"]:
                     self.name = words[1]
         self.set, self.pending, self.until, self.number = {}, b"", None, 0
+
+    def pace(self) -> float:
+        """The speed a test asked for since (desk.Speech.slow), or the one of the configuration."""
+        try:
+            with open(self.speed, encoding="utf-8") as handle:
+                return float(handle.read())
+        except (OSError, ValueError):
+            return self.ms
 
     def write(self, **what) -> None:
         self.log.write(json.dumps({"t": round(time.monotonic(), 4), "module": self.name, **what}) + "\n")
@@ -78,7 +86,7 @@ class Module:
                 self.write(event="say", n=self.number, kind=line, text=text, voice=self.set.get("synthesis_voice"), type=self.set.get("voice"),
                            **{what: int(self.set.get(what, 0)) for what in ("rate", "pitch", "volume")}, language=self.set.get("language"))
                 self.say("200 OK SPEAKING", "701 BEGIN")
-                self.until = time.monotonic() + self.ms * len(text) / 1000
+                self.until = time.monotonic() + self.pace() * len(text) / 1000
             elif line == "STOP" or line == "PAUSE":
                 if self.until is not None:
                     self.over("stop", "703 STOP" if line == "STOP" else "704 PAUSE")

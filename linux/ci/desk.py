@@ -82,6 +82,11 @@ class Speech:
         fresh, self.seen = said[self.seen:], len(said)
         return fresh
 
+    def slow(self, ms_per_char: float) -> None:
+        """From the next text on, speak at another speed (sd_record.py reads the file before each text)."""
+        with open(self.record + ".speed", "w") as handle:
+            handle.write(str(ms_per_char))
+
     def quiet(self, seconds: float) -> bool:
         """Nothing is being said now, and nothing was for so long."""
         lines = self.lines()
@@ -95,6 +100,7 @@ class Game:
         env = {name: value for name, value in os.environ.items() if not name.startswith(("PYTHON", "XDG_CONFIG", "XDG_DATA_HOME", "XDG_STATE", "NFL4"))}
         env.update(HOME=self.home, XDG_RUNTIME_DIR=speech.runtime, SDL_AUDIODRIVER="dummy", **environment)
         self.out = open(os.path.join(folder, "game.txt"), "a+")
+        command = [os.path.abspath(command[0]), *command[1:]]              # it starts in the player's home folder
         self.process = subprocess.Popen(command, env=env, stdout=self.out, stderr=subprocess.STDOUT, cwd=self.home)
         self.window = ""
 
