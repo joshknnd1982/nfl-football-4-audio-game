@@ -1,13 +1,15 @@
 # NFL Football 4 for Linux, as a Nix package:   pkgs.callPackage ./package.nix { }
 #
-# Everything it installs by default is under the MIT License. Jim Kitchen's 26
-# original wav files (game/assets/sounds) are not: SOUNDS_NOTICE.txt says why.
-# So they stay out, and the game gets sounds of its own for the same events,
-# which its own code makes while the package is built (nfl4.audio.freesounds).
+# The game has all its sounds, as on Windows. Everything it installs is under
+# the MIT License but Jim Kitchen's 26 original wav files (game/assets/sounds):
+# SOUNDS_NOTICE.txt says how they come to be here. So Nix has to be told that
+# such packages are allowed (config.allowUnfree).
 #
-#   pkgs.callPackage ./package.nix { withOriginalSounds = true; }
+#   pkgs.callPackage ./package.nix { withOriginalSounds = false; }
 #
-# builds the game with the original files, and says so in its license.
+# builds the game without those files, all of it under the MIT License. It gets
+# sounds of its own for the same events, which its own code makes while the
+# package is built (nfl4.audio.freesounds).
 {
   lib,
   stdenvNoCC,
@@ -18,7 +20,7 @@
   makeDesktopItem,
   copyDesktopItems,
   desktop-file-utils,
-  withOriginalSounds ? false,
+  withOriginalSounds ? true,
 }:
 
 let

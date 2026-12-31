@@ -56,7 +56,7 @@ The game opens a small window that receives the keys, and speaks its welcome.
 
 ## Linux
 
-The game also runs on Linux, made for Sona Linux and its Linda screen reader: it speaks through Speech Dispatcher, with a voice of your choice for each speaker, and `package.nix` builds it with Nix. The package plays sounds of the game's own instead of Jim Kitchen's original files. [linux/README.md](linux/README.md) has everything about it.
+The game also runs on Linux, made for Sona Linux and its Linda screen reader: it speaks through Speech Dispatcher, with a voice of your choice for each speaker, and `package.nix` builds it with Nix. It has all the sounds of the Windows version. [linux/README.md](linux/README.md) has everything about it.
 
 ## Changing the speech, the volume and the sounds
 

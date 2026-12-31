@@ -8,7 +8,8 @@ how long it lasts and about how loud it is (WAV_EVENT_MAP), so that the game's t
     python -m nfl4.audio.freesounds FOLDER        writes foot0.wav to foot25.wav (about half a minute; always the same bytes)
 
 The library (audio/library.py) plays them from assets/sounds_free when assets/sounds has no file for the event. The Nix package makes them
-when it is built (package.nix at the top of the repository). The Windows builds have the original files and do not use this module.
+when it is built with withOriginalSounds = false (package.nix at the top of the repository). The usual package and the Windows builds have the
+original files and do not use this module.
 
 The three tackles end in the project's one whistle at the moment game/sounds.HIT_ENDS cuts the original's: Classic plays them whole, and the
 N. F. L. rules cut them there and blow the one whistle, as with the original files.

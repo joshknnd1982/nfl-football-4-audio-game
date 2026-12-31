@@ -214,8 +214,8 @@ def main() -> None:
     bad = [line for line in log.splitlines() if re.search(r" (ERROR|CRITICAL) |Traceback", line)]
     check("no error in the log", not bad, bad[:10])
     sounds = re.findall(r" sound \w+ play .*?\bid=(\"[^\"]*\"|\S+) chain=(\w+) .*?\bresult=(\w+)", log)
-    check("the sounds are the game's own, and all play", {chain for _id, chain, _result in sounds} >= {"free"}
-          and "original" not in {chain for _id, chain, _result in sounds} and {result for _id, _chain, result in sounds} == {"ok"}, sorted(set(sounds)))
+    check("the sounds are the original's, and all play", {chain for _id, chain, _result in sounds} >= {"original"}
+          and "free" not in {chain for _id, chain, _result in sounds} and {result for _id, _chain, result in sounds} == {"ok"}, sorted(set(sounds)))
 
     # ----- the second start -----
     print("\n==== the second start ====", flush=True)

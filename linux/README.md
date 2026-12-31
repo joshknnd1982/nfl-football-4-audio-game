@@ -6,7 +6,7 @@ This is inspired by Jim Kitchen. The game runs on Linux with speech, keyboard an
 
 With Nix, in a folder with this repository's files:
 
-    nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'
+    nix-build -E 'with import <nixpkgs> { config.allowUnfree = true; }; callPackage ./package.nix { }'
     ./result/bin/nfl-football-4
 
 The package puts "NFL Football 4" in the Games part of the menu. The command is `nfl-football-4`.
@@ -39,9 +39,11 @@ The folders move with `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME`. `
 
 ## The sounds
 
-Jim Kitchen's original sound files are not under the MIT License ([SOUNDS_NOTICE.txt](../SOUNDS_NOTICE.txt)), so the package leaves them out. The game's own code makes sounds for the same events while the package is built ([freesounds.py](../game/src/nfl4/audio/freesounds.py)), so nothing is silent. To build the game with the original files instead:
+The game has all its sounds, Jim Kitchen's 26 original files among them, as on Windows. Those files are not under the MIT License ([SOUNDS_NOTICE.txt](../SOUNDS_NOTICE.txt)), so Nix counts the package as unfree, and `allowUnfree` is in the command above.
 
-    nix-build -E 'with import <nixpkgs> { config.allowUnfree = true; }; callPackage ./package.nix { withOriginalSounds = true; }'
+A package that is wholly under the MIT License can be built too. The game's own code then makes sounds for the same events ([freesounds.py](../game/src/nfl4/audio/freesounds.py)), so nothing is silent:
+
+    nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { withOriginalSounds = false; }'
 
 Your own sound files work in both, as on Windows.
 
