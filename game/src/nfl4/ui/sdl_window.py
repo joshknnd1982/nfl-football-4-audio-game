@@ -33,6 +33,8 @@ FRONT_WAIT = 2.0                              # seconds show() waits for the win
 CTRL, SHIFT, ALT = 17, 16, 18
 
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+# a plain picture is enough: for a faster one SDL closes the first window and opens a second, and a screen reader may say the title twice
+os.environ.setdefault("SDL_FRAMEBUFFER_ACCELERATION", "0")
 for _name in ("SDL_VIDEO_X11_WMCLASS", "SDL_VIDEO_WAYLAND_WMCLASS", "SDL_APP_ID"):       # SDL 2's names and SDL 3's
     os.environ.setdefault(_name, APP_ID)
 

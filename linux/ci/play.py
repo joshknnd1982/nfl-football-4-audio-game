@@ -162,7 +162,7 @@ def main() -> None:
     until = time.monotonic() + 5
     while not desk.has_keyboard(window) and time.monotonic() < until:
         time.sleep(0.05)
-    check("the window has the keyboard", desk.has_keyboard(window), "active %s, focus %s, the game %s" % (
+    check("the first window the game opens stays, and has the keyboard", desk.has_keyboard(window), "active %s, focus %s, the game %s" % (
         desk.active_window(), desk.run("xdotool", "getwindowfocus", check=False), window))
     player = Player(Desk)
     chosen = player.first_start()
