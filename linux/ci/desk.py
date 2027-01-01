@@ -9,6 +9,8 @@ import os
 import re
 import shutil
 import signal
+import socket
+import struct
 import subprocess
 import sys
 import time
@@ -35,6 +37,31 @@ def stop(process) -> None:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+
+
+def children(pid: int) -> list[int]:
+    """The programs that this one started, and that still run."""
+    try:
+        with open("/proc/%d/task/%d/children" % (pid, pid)) as handle:
+            return [int(number) for number in handle.read().split()]
+    except OSError:
+        return []
+
+
+def end(pids: list[int]) -> None:
+    """End these programs, by their numbers: others of the same name may belong to somebody."""
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+
+
+def server_of(path: str) -> int:
+    """The number of the program that answers at this socket."""
+    with socket.socket(socket.AF_UNIX) as talk:
+        talk.connect(path)
+        return struct.unpack("3i", talk.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0]
 
 
 class Speech:
@@ -76,9 +103,10 @@ class Speech:
             time.sleep(0.05)
 
     def kill(self) -> None:
+        modules = children(self.server.pid)      # they would outlive it
         self.server.send_signal(signal.SIGKILL)
         self.server.wait()
-        subprocess.run(["pkill", "-f", os.path.join(self.config, "modules")], check=False)
+        end(modules)
 
     def close(self) -> None:
         stop(self.server)

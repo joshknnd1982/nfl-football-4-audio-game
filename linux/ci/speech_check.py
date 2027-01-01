@@ -141,8 +141,10 @@ def started_by_the_game() -> None:
     engine.speak("Spoken by a server the game started.")
     engine.wait_until_done()
     check("and speaks through it", [line["text"] for line in speech.new()] == ["Spoken by a server the game started."])
+    server = desk.server_of(speech.socket)
+    modules = desk.children(server)
     engine.close()
-    subprocess.run(["pkill", "-f", folder], check=False)
+    desk.end([server] + modules)
     del os.environ["XDG_CONFIG_HOME"]
 
 
